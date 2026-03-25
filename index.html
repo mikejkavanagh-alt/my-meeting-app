@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Basement Finder">
+<meta name="theme-color" content="#0d1117">
+<title>Basement Finder</title>
+<link rel="manifest" href="#" id="manifest-link">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #7d8590;
+    --text-dim: #484f58;
+    --green: #3fb950;
+    --green-dim: #1a3a22;
+    --yellow: #d29922;
+    --yellow-dim: #3a2d0a;
+    --red: #f85149;
+    --red-dim: #3a0f0d;
+    --blue: #58a6ff;
+    --blue-dim: #0d2440;
+    --accent: #58a6ff;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* HEADER */
+  #header {
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  #header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  #app-title {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  #app-title span {
+    color: var(--accent);
+  }
+
+  #refresh-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+  }
+  #refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  #status-bar {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .status-chip {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.03em;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .status-dot.active { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .status-dot.warn { background: var(--yellow); }
+
+  /* CHAT AREA */
+  #chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  #chat::-webkit-scrollbar { width: 4px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* MESSAGES */
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    animation: fadeUp 0.25s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.user { align-items: flex-end; }
+  .msg.bot { align-items: flex-start; }
+
+  .msg-label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    padding: 0 4px;
+  }
+
+  .msg-bubble {
+    max-width: 85%;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .msg.user .msg-bubble {
+    background: var(--blue-dim);
+    border: 1px solid #1a3d6e;
+    color: var(--text);
+    border-radius: 8px 8px 2px 8px;
+  }
+
+  .msg.bot .msg-bubble {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 8px 8px 8px 2px;
+  }
+
+  /* MEETING CARDS */
+  .meeting-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 4px;
+    width: 100%;
+    max-width: 420px;
+    transition: border-color 0.2s;
+  }
+
+  .meeting-card:hover { border-color: var(--accent); }
+
+  .card-header {
+    padding: 10px 12px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-header.green { background: var(--green-dim); border-bottom: 1px solid #2a5c33; }
+  .card-header.yellow { background: var(--yellow-dim); border-bottom: 1px solid #5c4010; }
+  .card-header.red { background: var(--red-dim); border-bottom: 1px solid #5c1f1c; }
+
+  .card-timing {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .card-time {
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .card-arrive {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  .card-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    padding: 3px 7px;
+    border-radius: 3px;
+    text-transform: uppercase;
+  }
+  .badge-green { background: #1a3a22; color: var(--green); border: 1px solid #3fb95060; }
+  .badge-yellow { background: #3a2d0a; color: var(--yellow); border: 1px solid #d2992260; }
+  .badge-red { background: #3a0f0d; color: var(--red); border: 1px solid #f8514960; }
+  .badge-type { background: var(--blue-dim); color: var(--blue); border: 1px solid #58a6ff40; margin-left: 4px; }
+
+  .card-body {
+    padding: 10px 12px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .card-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+  }
+
+  .card-location {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .card-meta {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .format-tag {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+
+  .card-footer {
+    padding: 8px 12px;
+    background: var(--surface2);
+    border-top: 1px solid var(--border);
+  }
+
+  .directions-btn {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-align: center;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+  .directions-btn:hover { background: var(--blue-dim); border-color: var(--accent); }
+
+  /* CHOICE BUTTONS */
+  .choice-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+
+  .choice-btn {
+    padding: 8px 18px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.05em;
+  }
+  .choice-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .choice-btn.primary { border-color: var(--accent); color: var(--accent); }
+
+  /* TYPING INDICATOR */
+  .typing-indicator {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 12px 14px;
+  }
+  .typing-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    animation: typingBounce 1.2s infinite;
+  }
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-5px); background: var(--accent); }
+  }
+
+  /* INPUT AREA */
+  #input-area {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 10px 12px;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    flex-shrink: 0;
+  }
+
+  #input-row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  #msg-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    resize: none;
+    outline: none;
+    min-height: 42px;
+    max-height: 100px;
+    transition: border-color 0.2s;
+    line-height: 1.4;
+  }
+  #msg-input:focus { border-color: var(--accent); }
+  #msg-input::placeholder { color: var(--text-dim); }
+
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.recording { border-color: var(--red); color: var(--red); background: var(--red-dim); animation: pulse 1s infinite; }
+  .icon-btn.send { border-color: var(--accent); background: var(--blue-dim); color: var(--accent); }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  /* API KEY SETUP */
+  #setup-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+
+  #setup-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    width: 100%;
+    max-width: 380px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  #setup-box h2 {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--text);
+  }
+
+  #setup-box p {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .setup-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .setup-field label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .setup-field input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .setup-field input:focus { border-color: var(--accent); }
+
+  .setup-note {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.4;
+  }
+
+  .setup-save-btn {
+    width: 100%;
+    padding: 12px;
+    background: var(--blue-dim);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .setup-save-btn:hover { background: #1a3d6e; }
+
+  /* SCROLLBAR */
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+</style>
+</head>
+<body>
+
+<!-- SETUP MODAL -->
+<div id="setup-modal">
+  <div id="setup-box">
+    <h2>// BASEMENT FINDER</h2>
+    <p>Enter your API keys to get started. These are stored only in your browser.</p>
+    <div class="setup-field">
+      <label>Anthropic API Key</label>
+      <input type="password" id="key-anthropic" placeholder="sk-ant-...">
+    </div>
+    <div class="setup-field">
+      <label>Google Maps API Key <span style="color:var(--text-dim)">(optional)</span></label>
+      <input type="text" id="key-maps" placeholder="AIza... (uses distance estimate if blank)">
+    </div>
+    <p class="setup-note">Your Anthropic key is used for natural language understanding. Without a Maps key, straight-line distance estimates are used for travel time.</p>
+    <button class="setup-save-btn" onclick="saveKeys()">SAVE &amp; CONTINUE →</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div id="header-top">
+    <div id="app-title">// BASEMENT <span>FINDER</span></div>
+    <button id="refresh-btn" onclick="refreshData()">↻ REFRESH DATA</button>
+  </div>
+  <div id="status-bar">
+    <div class="status-chip">
+      <div class="status-dot" id="loc-dot"></div>
+      <span id="loc-text">locating...</span>
+    </div>
+    <div class="status-chip">
+      <div class="status-dot active"></div>
+      <span id="clock-text">--:--</span>
+    </div>
+    <div class="status-chip">
+      <div class="status-dot active"></div>
+      <span id="day-text">---</span>
+    </div>
+  </div>
+</div>
+
+<!-- CHAT -->
+<div id="chat"></div>
+
+<!-- INPUT -->
+<div id="input-area">
+  <div id="input-row">
+    <textarea id="msg-input" placeholder="Ask me to find a meeting..." rows="1"
+      onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+    <button class="icon-btn" id="mic-btn" onclick="toggleVoice()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+    <button class="icon-btn send" onclick="sendMessage()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+// MEETING DATA — Tri-State NA (March 2026)
+// ═══════════════════════════════════════════════
+const NA_MEETINGS = [
+  // SUNDAY
+  {day:"Sunday",time:"09:00",name:"Uptown Sunday Action Group",address:"13 Pride Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","So"],lat:40.4428,lng:-79.9859},
+  {day:"Sunday",time:"09:00",name:"Sunday Morning Literature",address:"84 North Beeson Street",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D"],lat:39.9001,lng:-79.7317},
+  {day:"Sunday",time:"09:05",name:"Man2Man",address:"275 Walker Drive",city:"Meadville",state:"PA",zip:"16335",formats:["O","BT","M","WC"],lat:41.6415,lng:-80.1512},
+  {day:"Sunday",time:"10:00",name:"Nothing is Permanent",address:"2016 Peach St.",city:"Erie",state:"PA",zip:"16501",formats:["O","CW"],lat:42.1113,lng:-80.0850},
+  {day:"Sunday",time:"10:00",name:"Pre-Game",address:"140 North Elm Street",city:"Butler",state:"PA",zip:"16001",formats:["O","D","WC"],lat:40.8615,lng:-79.8953},
+  {day:"Sunday",time:"10:00",name:"Spiritual Not Religious Group",address:"3001 Fairway Drive",city:"Altoona",state:"PA",zip:"16602",formats:["O","WC","BK"],lat:40.5187,lng:-78.4052},
+  {day:"Sunday",time:"10:00",name:"Spiritually Lit Group",address:"216 4th Street",city:"Irwin",state:"PA",zip:"15642",formats:["O","D","RF","St","WC","BK","Li"],lat:40.3251,lng:-79.7006},
+  {day:"Sunday",time:"10:00",name:"Sunday Morning Serenity Group",address:"234 E. Maiden Street",city:"Washington",state:"PA",zip:"15301",formats:["C","D","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Sunday",time:"10:30",name:"Penn Hills A Place To Go Group",address:"6241 Saltsburg Road",city:"Pittsburgh",state:"PA",zip:"15235",formats:["O","D","WC"],lat:40.4734,lng:-79.8251},
+  {day:"Sunday",time:"10:30",name:"Conscious Contact",address:"697 State Street",city:"Vanport",state:"PA",zip:"15009",formats:["O","D","SD","WC"],lat:40.6890,lng:-80.3456},
+  {day:"Sunday",time:"10:30",name:"Sunday Morning Serenity",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Sunday",time:"11:00",name:"Brookline Recovery Sunday Group",address:"1900 Pioneer Avenue",city:"Pittsburgh",state:"PA",zip:"15226",formats:["O","D","SD","WC"],lat:40.3934,lng:-80.0201},
+  {day:"Sunday",time:"12:00",name:"Sunday Nooner",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["D","WC"],lat:40.1401,lng:-79.8984},
+  {day:"Sunday",time:"13:00",name:"More Will Be Revealed",address:"1012 E. 28th St.",city:"Erie",state:"PA",zip:"16504",formats:["O","CW"],lat:42.1001,lng:-80.0612},
+  {day:"Sunday",time:"13:00",name:"Soul to Soul",address:"116 S. Highland Avenue",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","RF","WC"],lat:40.4587,lng:-79.9234},
+  {day:"Sunday",time:"14:00",name:"Clean & Crazy",address:"501 Commercial Street",city:"Mingo Junction",state:"OH",zip:"43938",formats:["O","D","JT"],lat:40.3215,lng:-80.6134},
+  {day:"Sunday",time:"15:30",name:"Hill District Friendship Group",address:"181 Robinson Street",city:"Pittsburgh",state:"PA",zip:"15213",formats:["O","D","So","WC"],lat:40.4412,lng:-79.9901},
+  {day:"Sunday",time:"16:00",name:"West End Men in Recovery Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["C","D","WC","BK"],lat:40.4278,lng:-80.0278},
+  {day:"Sunday",time:"17:30",name:"Sunday Evening Guidance",address:"47 N. Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","Li"],lat:40.1734,lng:-80.2462},
+  {day:"Sunday",time:"18:00",name:"Help Us Help You Group",address:"105 Bradford Road",city:"Wexford",state:"PA",zip:"15090",formats:["C","D","WC"],lat:40.6234,lng:-80.0601},
+  {day:"Sunday",time:"18:00",name:"Leap Of Faith Group",address:"303 4th Street",city:"California",state:"PA",zip:"15419",formats:["O","D","BK"],lat:40.0651,lng:-79.8934},
+  {day:"Sunday",time:"18:00",name:"West End New Women's Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["C","D","RF","W","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Sunday",time:"18:00",name:"The Journey Continues",address:"707 Sassafras Street",city:"Erie",state:"PA",zip:"16501",formats:["O","D","BK","LC"],lat:42.1023,lng:-80.0834},
+  {day:"Sunday",time:"18:30",name:"Northside Avery Street Group",address:"616 West North Avenue",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D","So"],lat:40.4556,lng:-80.0134},
+  {day:"Sunday",time:"18:30",name:"Back to the Basics",address:"4836 Wexford Run Rd",city:"Bradford Woods",state:"PA",zip:"15015",formats:["O","BT","WC","Li"],lat:40.6434,lng:-80.0756},
+  {day:"Sunday",time:"18:30",name:"Feels Like Family Group",address:"4048 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15227",formats:["O","D","So","WC"],lat:40.3834,lng:-79.9856},
+  {day:"Sunday",time:"18:30",name:"Get it Right",address:"486 Colbert Avenue",city:"Oil City",state:"PA",zip:"16301",formats:["O","D","WC"],lat:41.4312,lng:-79.7062},
+  {day:"Sunday",time:"18:30",name:"Good Orderly Direction",address:"643 West 17th Street",city:"Erie",state:"PA",zip:"16502",formats:["O","D","SD","So"],lat:42.1134,lng:-80.1056},
+  {day:"Sunday",time:"18:30",name:"New Foundations Group",address:"17 Cochran St.",city:"Duquesne",state:"PA",zip:"15110",formats:["O","B","D"],lat:40.3734,lng:-79.8634},
+  {day:"Sunday",time:"18:30",name:"Text Messages Group",address:"1520 Butler Plank Road",city:"Glenshaw",state:"PA",zip:"15116",formats:["O","D","WC","BK"],lat:40.5234,lng:-79.9534},
+  {day:"Sunday",time:"18:30",name:"The Silver Lining",address:"143 Church St.",city:"Claysville",state:"PA",zip:"15323",formats:["O","D","WC","Li"],lat:40.1234,lng:-80.4156},
+  {day:"Sunday",time:"19:00",name:"Almost Heaven",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Sunday",time:"19:00",name:"Back To Basics Group",address:"480 Route 519",city:"Eighty Four",state:"PA",zip:"15330",formats:["O","BT","D","BK"],lat:40.1634,lng:-80.1234},
+  {day:"Sunday",time:"19:00",name:"Everything is Everything Group",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","D"],lat:41.0034,lng:-80.3467},
+  {day:"Sunday",time:"19:00",name:"Free Yourself Group",address:"510 Locust Street",city:"Johnstown",state:"PA",zip:"15901",formats:["O","BK"],lat:40.3267,lng:-78.9201},
+  {day:"Sunday",time:"19:00",name:"Freedom Group",address:"2800 Coulterville Rd.",city:"White Oak",state:"PA",zip:"15131",formats:["D","Li"],lat:40.3467,lng:-79.8234},
+  {day:"Sunday",time:"19:00",name:"Give It a Chance Group",address:"1205 Ridge Ave",city:"Coraopolis",state:"PA",zip:"15108",formats:["O","D","SD","So"],lat:40.5167,lng:-80.1634},
+  {day:"Sunday",time:"19:00",name:"Give Yourself a Break 2.0",address:"6044 Lincoln HWY",city:"Greensburg",state:"PA",zip:"15601",formats:["O","D","WC"],lat:40.3012,lng:-79.5412},
+  {day:"Sunday",time:"19:00",name:"Grow up or Die Group",address:"3694 Miller's Run Road Route 50",city:"Cecil",state:"PA",zip:"15321",formats:["O","BT","WC"],lat:40.2934,lng:-80.2256},
+  {day:"Sunday",time:"19:00",name:"Hope For Today",address:"750 Church St.",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","So","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Sunday",time:"19:00",name:"Hugs Not Drugs Group",address:"320 Felgar Road",city:"Somerset",state:"PA",zip:"15501",formats:["O","D","WC"],lat:40.0051,lng:-79.0784},
+  {day:"Sunday",time:"19:00",name:"It's Available to Us All",address:"601 West Main Street",city:"Monongahela",state:"PA",zip:"15063",formats:["O","D","Li"],lat:40.1951,lng:-79.9284},
+  {day:"Sunday",time:"19:00",name:"Keep Coming Back Group",address:"1038 4th Avenue",city:"Ford City",state:"PA",zip:"16226",formats:["O","BT","D"],lat:40.7701,lng:-79.5312},
+  {day:"Sunday",time:"19:00",name:"Lawrenceville Liberty Group",address:"5225 Holmes Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","RF"],lat:40.4712,lng:-79.9534},
+  {day:"Sunday",time:"19:00",name:"Not Today - No Matter What",address:"827 19th Street",city:"Altoona",state:"PA",zip:"16601",formats:["O","D","WC"],lat:40.5187,lng:-78.4052},
+  {day:"Sunday",time:"19:00",name:"Promise is Freedom Group",address:"625 Fayette Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D"],lat:40.1734,lng:-80.2462},
+  {day:"Sunday",time:"19:00",name:"Sunday Night Serenity Group",address:"237 West Silver Street",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","SD","So","WC"],lat:41.2334,lng:-80.5012},
+  {day:"Sunday",time:"19:00",name:"Sunday Surrender Group",address:"8800 Peebles Road",city:"Allison Park",state:"PA",zip:"15101",formats:["C","D"],lat:40.5634,lng:-79.9634},
+  {day:"Sunday",time:"19:00",name:"Sunday Survivors",address:"100 S 6th St",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","WC"],lat:40.6212,lng:-79.1534},
+  {day:"Sunday",time:"19:00",name:"The Choice",address:"161 West Pike Street",city:"Canonsburg",state:"PA",zip:"15317",formats:["O","D","WC"],lat:40.2634,lng:-80.1856},
+  {day:"Sunday",time:"19:00",name:"Unity Group",address:"500 Main Street",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D"],lat:39.9001,lng:-79.7317},
+  {day:"Sunday",time:"19:00",name:"Waynesburg Beginners Group",address:"1790 Morris Street",city:"Waynesburg",state:"PA",zip:"15370",formats:["O","B","D","WC","BK"],lat:39.8951,lng:-80.1784},
+  {day:"Sunday",time:"19:00",name:"We Are Free Group",address:"1099 Darlington Road",city:"Beaver Falls",state:"PA",zip:"15010",formats:["O","D","Li"],lat:40.7534,lng:-80.3212},
+  {day:"Sunday",time:"19:30",name:"Holiday Park Group",address:"5330 Logan Ferry Road",city:"Murrysville",state:"PA",zip:"15668",formats:["O","D","WC"],lat:40.4412,lng:-79.6534},
+  {day:"Sunday",time:"19:30",name:"It's About Change Group",address:"420 Maplewood Avenue",city:"Ambridge",state:"PA",zip:"15003",formats:["O","RF"],lat:40.5912,lng:-80.2334},
+  {day:"Sunday",time:"19:30",name:"Living Clean",address:"250 Brookwood Road",city:"Venetia",state:"PA",zip:"15367",formats:["O","Li"],lat:40.2512,lng:-80.1234},
+  {day:"Sunday",time:"19:30",name:"No Name Group",address:"140 North Elm Street",city:"Butler",state:"PA",zip:"16001",formats:["O","D","SD","So","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Sunday",time:"19:30",name:"The Principles Office",address:"11524 Frankstown Rd",city:"Penn Hills",state:"PA",zip:"15235",formats:["O","D","SD","WC"],lat:40.4712,lng:-79.8312},
+  {day:"Sunday",time:"20:00",name:"Bellevue Beginners Group",address:"457 Lincoln Avenue",city:"Pittsburgh",state:"PA",zip:"15202",formats:["O","D","SD","So"],lat:40.5012,lng:-80.0534},
+  {day:"Sunday",time:"20:00",name:"Whitehall Better Change Group",address:"4301 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15236",formats:["C","D","JT","BK"],lat:40.3612,lng:-79.9934},
+  {day:"Sunday",time:"20:00",name:"Keep Coming Back Group",address:"1688 Murray Avenue",city:"Pittsburgh",state:"PA",zip:"15217",formats:["C","O","D","M","WC"],lat:40.4312,lng:-79.9201},
+  {day:"Sunday",time:"20:00",name:"New Foundations Group",address:"17 Cochran St.",city:"Duquesne",state:"PA",zip:"15110",formats:["O","So"],lat:40.3734,lng:-79.8634},
+  {day:"Sunday",time:"20:30",name:"Surrender to Survive",address:"211 Gaskill",city:"Jeannette",state:"PA",zip:"15644",formats:["O","D"],lat:40.3312,lng:-79.6134},
+
+  // MONDAY
+  {day:"Monday",time:"08:00",name:"Rise & Shine Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","JT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Monday",time:"10:00",name:"Are We There Yet Group",address:"8800 Peebles Road",city:"Allison Park",state:"PA",zip:"15101",formats:["O","D","WC"],lat:40.5634,lng:-79.9634},
+  {day:"Monday",time:"10:00",name:"Morning Glory",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF"],lat:40.4278,lng:-80.0278},
+  {day:"Monday",time:"10:00",name:"Recovery on the Hill",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","SD","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Monday",time:"10:30",name:"Living The Program Group",address:"233 North Irvine Street",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","WC"],lat:41.2334,lng:-80.5012},
+  {day:"Monday",time:"12:00",name:"Egos Aside",address:"100 Center Ave",city:"Butler",state:"PA",zip:"16001",formats:["O","B","D"],lat:40.8615,lng:-79.8953},
+  {day:"Monday",time:"12:00",name:"Mount Oliver Monday Noon Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","D"],lat:40.4012,lng:-79.9834},
+  {day:"Monday",time:"12:00",name:"McKeesport New Came to Believe Group",address:"1510 Versailles Avenue",city:"McKeesport",state:"PA",zip:"15132",formats:["O","D","WC","BK"],lat:40.3434,lng:-79.8634},
+  {day:"Monday",time:"12:00",name:"Noon Alternative Group",address:"47 North Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Monday",time:"12:00",name:"Nooner",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Monday",time:"12:30",name:"In Step Group",address:"105 Gateshead Drive",city:"McMurray",state:"PA",zip:"15317",formats:["O","BT","IW","JT","NC","WC"],lat:40.2812,lng:-80.1512},
+  {day:"Monday",time:"13:30",name:"East Liberty Garfield Group",address:"601 N Aiken Ave",city:"Pittsburgh",state:"PA",zip:"15206",formats:["D"],lat:40.4534,lng:-79.9234},
+  {day:"Monday",time:"17:00",name:"Alive At Five Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","IP","SD","So","WC"],lat:40.4512,lng:-79.9212},
+  {day:"Monday",time:"18:00",name:"Miracles",address:"956 South Main Street",city:"Meadville",state:"PA",zip:"16335",formats:["O","BT"],lat:41.6415,lng:-80.1512},
+  {day:"Monday",time:"18:00",name:"Pain Into Purpose",address:"1217 7th Avenue",city:"Beaver Falls",state:"PA",zip:"15010",formats:["O","D","WC"],lat:40.7534,lng:-80.3212},
+  {day:"Monday",time:"18:00",name:"Restoration to Sanity",address:"574 Philadelphia St.",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","RF","So"],lat:40.6212,lng:-79.1534},
+  {day:"Monday",time:"18:30",name:"Braddock Group",address:"330 4th Ave",city:"Braddock",state:"PA",zip:"15104",formats:["C","RF","SD","So","St","Tr","TW"],lat:40.4012,lng:-79.8634},
+  {day:"Monday",time:"18:30",name:"Capture the Miracle",address:"812 Main Street",city:"Bentleyville",state:"PA",zip:"15314",formats:["D"],lat:40.1151,lng:-80.0134},
+  {day:"Monday",time:"18:30",name:"Port Vue Exact Nature to Freedom Group",address:"1118 Portsmouth Drive",city:"McKeesport",state:"PA",zip:"15133",formats:["O","D","W","WC","CW"],lat:40.3434,lng:-79.8634},
+  {day:"Monday",time:"18:30",name:"Flat Book Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["C","SG","WC"],lat:40.4512,lng:-79.9212},
+  {day:"Monday",time:"18:30",name:"Free Hope",address:"109 West 3rd Avenue",city:"Warren",state:"PA",zip:"16365",formats:["O","D","To","CW"],lat:41.8434,lng:-79.1434},
+  {day:"Monday",time:"18:30",name:"Freedom of Choice",address:"250 West 7th Street",city:"Erie",state:"PA",zip:"16501",formats:["O","D","SD","So","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Monday",time:"18:30",name:"Grateful Heads",address:"401 State Street",city:"Erie",state:"PA",zip:"16507",formats:["C","D","NC","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Monday",time:"18:30",name:"Man Up Men's Group",address:"4428 PA-136",city:"Greensburg",state:"PA",zip:"15601",formats:["O","M","WC","BK"],lat:40.3012,lng:-79.5412},
+  {day:"Monday",time:"18:30",name:"Recovery Through the Basic Text Group",address:"708 West Washington Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","BT","D"],lat:41.0034,lng:-80.3467},
+  {day:"Monday",time:"18:30",name:"Road to Freedom",address:"244 South Broadway Ave",city:"Salem",state:"OH",zip:"44460",formats:["O","D"],lat:40.9001,lng:-80.8534},
+  {day:"Monday",time:"18:30",name:"The Next Right Thing",address:"6165 Steubenville Pike",city:"Mckees Rocks",state:"PA",zip:"15136",formats:["O","St","WC","Li"],lat:40.4712,lng:-80.0834},
+  {day:"Monday",time:"18:30",name:"Avalon Women Strong Group",address:"939 California Avenue",city:"Pittsburgh",state:"PA",zip:"15202",formats:["O","D","St","W","BK"],lat:40.5012,lng:-80.0534},
+  {day:"Monday",time:"19:00",name:"BYOB Bring Your Own Book Group",address:"351 Montgomery Avenue",city:"Washington",state:"PA",zip:"15301",formats:["O","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Monday",time:"19:00",name:"Back To the Basics Group",address:"71 Broadway Ave",city:"Wheatland",state:"PA",zip:"16161",formats:["O","D"],lat:41.2012,lng:-80.4934},
+  {day:"Monday",time:"19:00",name:"Broken Yet Accepted",address:"16 North Third Street",city:"Reynoldsville",state:"PA",zip:"15851",formats:["O","D","WC","Li"],lat:41.0934,lng:-78.8884},
+  {day:"Monday",time:"19:00",name:"Common Bond Group",address:"1790 Morris Street",city:"Waynesburg",state:"PA",zip:"15370",formats:["O","D","So","WC"],lat:39.8951,lng:-80.1784},
+  {day:"Monday",time:"19:00",name:"Diamonds in the Rough Group",address:"90 West Chestnut Street",city:"Washington",state:"PA",zip:"15301",formats:["O","RF","W"],lat:40.1734,lng:-80.2462},
+  {day:"Monday",time:"19:00",name:"GOD Got Us Group",address:"343 Pennsylvania Ave",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D","So","WC","BK"],lat:39.9001,lng:-79.7317},
+  {day:"Monday",time:"19:00",name:"Garden of Hope Group",address:"816 Tripoli St",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","RF","WC"],lat:40.4556,lng:-80.0134},
+  {day:"Monday",time:"19:00",name:"Hope and Healing Mondays",address:"615 South Ave",city:"Wilkinsburg",state:"PA",zip:"15221",formats:["O","D","WC"],lat:40.4434,lng:-79.8812},
+  {day:"Monday",time:"19:00",name:"It's Lit Fam Group",address:"5801 Hampton St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","WC","Li"],lat:40.4534,lng:-79.9234},
+  {day:"Monday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Monday",time:"19:00",name:"Ladies First Group",address:"5001 Baptist Road",city:"Pittsburgh",state:"PA",zip:"15236",formats:["C","CL","D","RF","W","WC","CW"],lat:40.3612,lng:-79.9934},
+  {day:"Monday",time:"19:00",name:"Ligonier Monday Night Group",address:"300 West Main Street",city:"Ligonier",state:"PA",zip:"15658",formats:["O","BK"],lat:40.2434,lng:-79.2334},
+  {day:"Monday",time:"19:00",name:"Monday Night Raw",address:"3830 California Ave.",city:"Pittsburgh",state:"PA",zip:"15212",formats:["C","BT","RF","WC"],lat:40.4556,lng:-80.0134},
+  {day:"Monday",time:"19:00",name:"Pay It Forward Group",address:"236 Thomas Road",city:"Canonsburg",state:"PA",zip:"15317",formats:["O","BT","D","BK"],lat:40.2634,lng:-80.1856},
+  {day:"Monday",time:"19:00",name:"Pioneer Group",address:"1036 Brookline Boulevard",city:"Pittsburgh",state:"PA",zip:"15226",formats:["O","D","So","WC"],lat:40.3934,lng:-80.0201},
+  {day:"Monday",time:"19:00",name:"Progress Not Perfection Group",address:"203 Independence Street",city:"Perryopolis",state:"PA",zip:"15473",formats:["O","CS","D","St","WC"],lat:40.0834,lng:-79.7534},
+  {day:"Monday",time:"19:00",name:"Sharpsburg Group",address:"201 9th Street",city:"Pittsburgh",state:"PA",zip:"15215",formats:["O","B","D","So","St","WC","BK"],lat:40.4912,lng:-79.9534},
+  {day:"Monday",time:"19:00",name:"Simple Solution",address:"536 Grove Ave Moxham",city:"Johnstown",state:"PA",zip:"15902",formats:["O","D","So","St","Li"],lat:40.3267,lng:-78.9201},
+  {day:"Monday",time:"19:00",name:"We Do Recover Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","WC","BK"],lat:40.5701,lng:-79.7634},
+  {day:"Monday",time:"19:00",name:"Woodsdale Welcome to Reality",address:"117 Maple Avenue",city:"Wheeling",state:"WV",zip:"26003",formats:["O","D","WC"],lat:40.0640,lng:-80.7212},
+  {day:"Monday",time:"19:00",name:"Women's Hope Group",address:"250 Brookwood Road",city:"Venetia",state:"PA",zip:"15367",formats:["O","RF","W"],lat:40.2512,lng:-80.1234},
+  {day:"Monday",time:"19:30",name:"24 Principles for 24 Hours Group",address:"640 Church Street",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","St","Tr","TW","WC"],lat:40.6212,lng:-79.1534},
+  {day:"Monday",time:"19:30",name:"Northside Back to Life Group",address:"416 West North Avenue",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","RF","WC"],lat:40.4556,lng:-80.0134},
+  {day:"Monday",time:"19:30",name:"Come & Get It",address:"111 Reed Street",city:"Oil City",state:"PA",zip:"16301",formats:["O","D","SD","So"],lat:41.4312,lng:-79.7062},
+  {day:"Monday",time:"19:30",name:"Everyone Welcome Monday Night",address:"218 N Jefferson St",city:"Kittanning",state:"PA",zip:"16201",formats:["O","SPAD"],lat:40.8151,lng:-79.5234},
+  {day:"Monday",time:"19:30",name:"Freedom Is In The Steps Group",address:"112 West Pike Street",city:"Canonsburg",state:"PA",zip:"15317",formats:["O","RF"],lat:40.2634,lng:-80.1856},
+  {day:"Monday",time:"19:30",name:"Hope Shot",address:"307 E Washington St",city:"Rochester",state:"PA",zip:"15074",formats:["O","SD","WC"],lat:40.7012,lng:-80.2834},
+  {day:"Monday",time:"19:30",name:"North Hills Lost Chapel Group",address:"778 Thompson Run Road",city:"Pittsburgh",state:"PA",zip:"15237",formats:["O","D","WC"],lat:40.5434,lng:-79.9634},
+  {day:"Monday",time:"19:30",name:"Monday Meditation Group",address:"987 Beaver Grade Road",city:"Moon Township",state:"PA",zip:"15108",formats:["C","D","St"],lat:40.5134,lng:-80.2012},
+  {day:"Monday",time:"19:30",name:"Monday Night Serenity",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","D","WC"],lat:40.4712,lng:-80.0834},
+  {day:"Monday",time:"19:30",name:"NA Basic Text",address:"2511 Juniata Gap Road",city:"Altoona",state:"PA",zip:"16601",formats:["O","BT","D","SD","So","To","WC"],lat:40.5187,lng:-78.4052},
+  {day:"Monday",time:"19:30",name:"Peer Pressure Group",address:"744 Griffith Street",city:"Aliquippa",state:"PA",zip:"15001",formats:["O","D","WC"],lat:40.6101,lng:-80.2712},
+  {day:"Monday",time:"19:30",name:"Primary Purpose Group",address:"106 Chapel Drive",city:"Ellwood City",state:"PA",zip:"16117",formats:["O","B","BT","D","RF","WC"],lat:40.8612,lng:-80.2834},
+  {day:"Monday",time:"19:30",name:"Principles B4 Personalities",address:"606 East 38th Street",city:"Erie",state:"PA",zip:"16504",formats:["O","RF","CW"],lat:42.1001,lng:-80.0612},
+  {day:"Monday",time:"19:30",name:"Mount Washington Sanctuary Group",address:"319 West Sycamore St.",city:"Pittsburgh",state:"PA",zip:"15211",formats:["O","D","WC"],lat:40.4201,lng:-80.0112},
+  {day:"Monday",time:"19:30",name:"Sewickley Basic Text Group",address:"403 Frederick Avenue",city:"Sewickley",state:"PA",zip:"15143",formats:["O","BT","WC"],lat:40.5434,lng:-80.1834},
+  {day:"Monday",time:"19:30",name:"The Ends Are Always The Same Group",address:"1111 Main Street",city:"Burgettstown",state:"PA",zip:"15021",formats:["O","D","BK","Li"],lat:40.3834,lng:-80.3956},
+  {day:"Monday",time:"19:30",name:"Together Recover is Possible",address:"75 East Maiden Street #100",city:"Washington",state:"PA",zip:"15301",formats:["O","D","Li"],lat:40.1734,lng:-80.2462},
+  {day:"Monday",time:"19:30",name:"Washington I Group",address:"234 East Maiden Street",city:"Washington",state:"PA",zip:"15301",formats:["O","So"],lat:40.1734,lng:-80.2462},
+  {day:"Monday",time:"19:30",name:"We Became Willing",address:"2545 Main St.",city:"Penn Hills",state:"PA",zip:"15235",formats:["O","D","WC"],lat:40.4712,lng:-79.8312},
+  {day:"Monday",time:"20:00",name:"Kane Follow the Laughter Group",address:"112 Greeves Street",city:"Kane",state:"PA",zip:"16735",formats:["O"],lat:41.6634,lng:-78.8134},
+  {day:"Monday",time:"20:00",name:"Just for Today",address:"202 East 26th St.",city:"Erie",state:"PA",zip:"16504",formats:["O","D"],lat:42.1001,lng:-80.0612},
+  {day:"Monday",time:"20:00",name:"West End Monday Night Miracle Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","So","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Monday",time:"20:00",name:"Monday Night Surrender",address:"827 Broadway Avenue",city:"McKees Rocks",state:"PA",zip:"15136",formats:["O","D","So","Li"],lat:40.4712,lng:-80.0834},
+  {day:"Monday",time:"20:00",name:"Mount Lebanon Group",address:"1066 Washington Road",city:"Pittsburgh",state:"PA",zip:"15228",formats:["O","D","JT","WC"],lat:40.3712,lng:-80.0512},
+  {day:"Monday",time:"20:00",name:"New Learn to Live",address:"211 Gaskill Ave",city:"Jeannette",state:"PA",zip:"15634",formats:["O","RF","WC"],lat:40.3312,lng:-79.6134},
+  {day:"Monday",time:"20:00",name:"Together We Can Group",address:"1156 Pleasant View Drive",city:"Vandergrift",state:"PA",zip:"15690",formats:["O","D","WC"],lat:40.6012,lng:-79.5634},
+  {day:"Monday",time:"20:00",name:"We Care Group",address:"241 N Main St",city:"Butler",state:"PA",zip:"16001",formats:["D"],lat:40.8615,lng:-79.8953},
+
+  // TUESDAY
+  {day:"Tuesday",time:"08:00",name:"Rise & Shine Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","JT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Tuesday",time:"10:00",name:"Morning Glory",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF"],lat:40.4278,lng:-80.0278},
+  {day:"Tuesday",time:"10:00",name:"Recovery on the Hill",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","SD","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Tuesday",time:"11:00",name:"Eye Openers 1",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","SD"],lat:41.0034,lng:-80.3467},
+  {day:"Tuesday",time:"11:00",name:"Spiritual Awakening Group",address:"860 Wallis Avenue",city:"Sharon",state:"PA",zip:"16146",formats:["O","BT","BK"],lat:41.2334,lng:-80.5012},
+  {day:"Tuesday",time:"12:00",name:"Lawrenceville Chapter 7: Relapse & Recovery Group",address:"5225 Holmes Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","D"],lat:40.4712,lng:-79.9534},
+  {day:"Tuesday",time:"12:00",name:"Just for Tuesday Group",address:"250 Brookwood Road",city:"Venetia",state:"PA",zip:"15367",formats:["O","RF","WC"],lat:40.2512,lng:-80.1234},
+  {day:"Tuesday",time:"12:00",name:"Keep Coming Back",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D"],lat:39.9937,lng:-80.7401},
+  {day:"Tuesday",time:"12:00",name:"Miracles Happen",address:"603 East 21th St.",city:"Erie",state:"PA",zip:"16503",formats:["O","D"],lat:42.1001,lng:-80.0612},
+  {day:"Tuesday",time:"12:00",name:"Tuesday New-ner Group",address:"1228 Brinkerton Road",city:"Greensburg",state:"PA",zip:"15601",formats:["O","D","WC","BK"],lat:40.3012,lng:-79.5412},
+  {day:"Tuesday",time:"12:00",name:"Tuesday Noon Last Chance",address:"343 Pennsylvania Avenue",city:"Uniontown",state:"PA",zip:"15401",formats:["D"],lat:39.9001,lng:-79.7317},
+  {day:"Tuesday",time:"12:30",name:"NA By the Busway Group",address:"5801 Hampton St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","WC"],lat:40.4534,lng:-79.9234},
+  {day:"Tuesday",time:"12:30",name:"New Recovery",address:"420 Maplewood Ave",city:"Ambridge",state:"PA",zip:"15003",formats:["O","D","WC"],lat:40.5912,lng:-80.2334},
+  {day:"Tuesday",time:"17:00",name:"Alive At Five Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","IP","SD","So","WC"],lat:40.4512,lng:-79.9212},
+  {day:"Tuesday",time:"17:30",name:"Basic Living Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","BT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Tuesday",time:"17:30",name:"Beginner's Group",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","IW","St","WC"],lat:40.4712,lng:-80.0834},
+  {day:"Tuesday",time:"18:00",name:"Fresh Start",address:"418 4th St",city:"Chester",state:"WV",zip:"26034",formats:["O","D","JT","WC","CW"],lat:40.6034,lng:-80.5634},
+  {day:"Tuesday",time:"18:00",name:"Misfits Group",address:"700 Wood Street",city:"Clarion",state:"PA",zip:"16214",formats:["O","RF","WC"],lat:41.2134,lng:-79.3784},
+  {day:"Tuesday",time:"18:00",name:"Tuesday Night Meeting Room Group",address:"62 West Peter Street",city:"Uniontown",state:"PA",zip:"15401",formats:["D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Tuesday",time:"18:30",name:"A Change Is Coming Group",address:"330 4th Ave",city:"Braddock",state:"PA",zip:"15104",formats:["O","IW","WC"],lat:40.4012,lng:-79.8634},
+  {day:"Tuesday",time:"19:00",name:"Attitude of Gratitude Group",address:"149 West Patriot Street",city:"Somerset",state:"PA",zip:"15501",formats:["O","SD","So","WC","BK"],lat:40.0051,lng:-79.0784},
+  {day:"Tuesday",time:"19:00",name:"Clean & Serene",address:"956 S Main St.",city:"Meadville",state:"PA",zip:"16335",formats:["O","D","JT","WC"],lat:41.6415,lng:-80.1512},
+  {day:"Tuesday",time:"19:00",name:"Cochranton Cares",address:"3993 East Church Street",city:"Cochranton",state:"PA",zip:"16335",formats:["O","So","Li"],lat:41.5234,lng:-80.0534},
+  {day:"Tuesday",time:"19:00",name:"Filling The Gap Group",address:"622 Delaware Ave",city:"Clairton",state:"PA",zip:"15025",formats:["O","So","St","BK"],lat:40.2934,lng:-79.8834},
+  {day:"Tuesday",time:"19:00",name:"Food For Thought Group",address:"622 Russellwood Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","D","WC"],lat:40.4712,lng:-80.0834},
+  {day:"Tuesday",time:"19:00",name:"Gateway to Serenity Group",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","SD"],lat:41.0034,lng:-80.3467},
+  {day:"Tuesday",time:"19:00",name:"Get With The Program",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["C","D"],lat:39.9937,lng:-80.7401},
+  {day:"Tuesday",time:"19:00",name:"Ingomar Meeting Makers",address:"1345 W. Ingomar Road",city:"Pittsburgh",state:"PA",zip:"15237",formats:["O","D","To","WC","NS","CW","ENG"],lat:40.5434,lng:-79.9634},
+  {day:"Tuesday",time:"19:00",name:"It's All About Change Group",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["O","D","So","WC"],lat:40.1401,lng:-79.8984},
+  {day:"Tuesday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Tuesday",time:"19:00",name:"Keep the Faith",address:"707 Sassafras Street",city:"Erie",state:"PA",zip:"16501",formats:["O","RF","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Tuesday",time:"19:00",name:"Manchester Group",address:"971 Beach Avenue",city:"Pittsburgh",state:"PA",zip:"15233",formats:["O","D","So"],lat:40.4556,lng:-80.0134},
+  {day:"Tuesday",time:"19:00",name:"Miracles Happen Group",address:"396 Buhl Boulevard",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","So","BK"],lat:41.2334,lng:-80.5012},
+  {day:"Tuesday",time:"19:00",name:"Miracles at Work Group",address:"1325 Mission Road",city:"Latrobe",state:"PA",zip:"15650",formats:["C","D","So","WC"],lat:40.3212,lng:-79.3934},
+  {day:"Tuesday",time:"19:00",name:"Moundtown Recovery",address:"127 Ash Avenue",city:"Moundsville",state:"WV",zip:"26041",formats:["O","D","WC","NS"],lat:39.9212,lng:-80.7401},
+  {day:"Tuesday",time:"19:00",name:"Never Alone",address:"112 West Third Street",city:"Waterford",state:"PA",zip:"16441",formats:["O","WC"],lat:41.9412,lng:-79.9834},
+  {day:"Tuesday",time:"19:00",name:"Point Of Freedom Group",address:"200 North Center Street",city:"Ebensburg",state:"PA",zip:"15931",formats:["O","RF","BK","QA","CW"],lat:40.4834,lng:-78.7234},
+  {day:"Tuesday",time:"19:00",name:"Recovery Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","St","Tr","TW"],lat:40.4512,lng:-79.9212},
+  {day:"Tuesday",time:"19:00",name:"Recovery In Clearview Group",address:"120 Sunset Drive",city:"Butler",state:"PA",zip:"16001",formats:["O","SD","WC","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Tuesday",time:"19:00",name:"Starting Point Group",address:"224 South Market Street",city:"Carmichaels",state:"PA",zip:"15320",formats:["O","D","WC"],lat:39.8934,lng:-79.9784},
+  {day:"Tuesday",time:"19:00",name:"Ties That Bind Us Together Group",address:"399 State Street",city:"Baden",state:"PA",zip:"15005",formats:["C","D"],lat:40.6334,lng:-80.2234},
+  {day:"Tuesday",time:"19:00",name:"Tuesday Night Group",address:"308 McClellandtown Road",city:"Uniontown",state:"PA",zip:"15401",formats:["C","RF","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Tuesday",time:"19:00",name:"Turning Point Group",address:"100 Ben Franklin Road South",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","IP","So","To"],lat:40.6212,lng:-79.1534},
+  {day:"Tuesday",time:"19:00",name:"Under One Roof Group",address:"5301 Park Avenue",city:"Bethel Park",state:"PA",zip:"15102",formats:["O","D","JT","WC","BK"],lat:40.3312,lng:-80.0334},
+  {day:"Tuesday",time:"19:00",name:"Whatever It Takes Group",address:"137 Castner Ave",city:"Donora",state:"PA",zip:"15033",formats:["C","D","WC","BK"],lat:40.1734,lng:-79.8612},
+  {day:"Tuesday",time:"19:00",name:"Youngwood Meeting",address:"100 Lincoln Street",city:"Youngwood",state:"PA",zip:"15697",formats:["O","D","WC","CW","Li"],lat:40.2434,lng:-79.5734},
+  {day:"Tuesday",time:"19:30",name:"Beechwood Group",address:"908 Ann Street",city:"Homestead",state:"PA",zip:"15120",formats:["C","D","JT","St","To","Tr","WC"],lat:40.4012,lng:-79.9084},
+  {day:"Tuesday",time:"19:30",name:"Mt. Washington By the Book Group",address:"319 West Sycamore Street",city:"Pittsburgh",state:"PA",zip:"15211",formats:["O","D","WC"],lat:40.4201,lng:-80.0112},
+  {day:"Tuesday",time:"19:30",name:"Penn Hills Clean & Serene Group",address:"6241 Saltsburg Road",city:"Pittsburgh",state:"PA",zip:"15235",formats:["O","D","WC"],lat:40.4734,lng:-79.8251},
+  {day:"Tuesday",time:"19:30",name:"Irwin Group",address:"310 Oak Street",city:"Irwin",state:"PA",zip:"15642",formats:["O","D","So","St","BK"],lat:40.3251,lng:-79.7006},
+  {day:"Tuesday",time:"19:30",name:"Just For Today Group",address:"130 2nd Street",city:"Altoona",state:"PA",zip:"16602",formats:["O","St","Tr","TW","WC","BK"],lat:40.5187,lng:-78.4052},
+  {day:"Tuesday",time:"19:30",name:"Just Recovery Group",address:"4231 Shady Avenue",city:"Munhall",state:"PA",zip:"15120",formats:["O","RF","WC"],lat:40.4012,lng:-79.9084},
+  {day:"Tuesday",time:"19:30",name:"Learn To Listen Group",address:"200 Church Street",city:"Turtle Creek",state:"PA",zip:"15145",formats:["O","D"],lat:40.4134,lng:-79.8234},
+  {day:"Tuesday",time:"19:30",name:"Avalon Need A Miracle Group",address:"939 California Avenue",city:"Pittsburgh",state:"PA",zip:"15202",formats:["O","D","WC","BK"],lat:40.5012,lng:-80.0534},
+  {day:"Tuesday",time:"19:30",name:"Recovery in the End Group",address:"101 South College Street",city:"Washington",state:"PA",zip:"15301",formats:["O","SD","So"],lat:40.1734,lng:-80.2462},
+  {day:"Tuesday",time:"19:30",name:"The Journey Continues",address:"700 Allison Ave",city:"Washington",state:"PA",zip:"15301",formats:["O","WC","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Tuesday",time:"19:30",name:"Ties That Bind Group",address:"100 New Salem Rd",city:"Uniontown",state:"PA",zip:"15401",formats:["O","BT","D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Tuesday",time:"19:30",name:"Tower Of Power Group",address:"2100 Irwin Street",city:"Aliquippa",state:"PA",zip:"15001",formats:["C","D","WC"],lat:40.6101,lng:-80.2712},
+  {day:"Tuesday",time:"19:30",name:"Verona Group",address:"789 Herron Ave",city:"Verona",state:"PA",zip:"15147",formats:["O","D"],lat:40.5034,lng:-79.8434},
+  {day:"Tuesday",time:"20:00",name:"Better Than Brownsville Group",address:"117 Spencer Avenue",city:"Pittsburgh",state:"PA",zip:"15227",formats:["O","D","WC","BK"],lat:40.3834,lng:-79.9856},
+  {day:"Tuesday",time:"20:00",name:"Cranberry Big Foot Group",address:"2662 Rochester Rd.",city:"Cranberry Township",state:"PA",zip:"16066",formats:["O","D","WC"],lat:40.6934,lng:-80.1134},
+  {day:"Tuesday",time:"20:00",name:"West End Just for Tuesday Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","So","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Tuesday",time:"20:00",name:"Lower Burrell Group",address:"1009 puckety church rd",city:"Lower Burrell",state:"PA",zip:"15068",formats:["O","D","WC"],lat:40.5812,lng:-79.7334},
+  {day:"Tuesday",time:"20:00",name:"New Found Freedom Group",address:"332 N. Water St",city:"Kittanning",state:"PA",zip:"16201",formats:["O","D","WC"],lat:40.8151,lng:-79.5234},
+  {day:"Tuesday",time:"20:30",name:"There Is A Place Group",address:"200 Thornton Road",city:"Brownsville",state:"PA",zip:"15417",formats:["O","D","So","WC","BK"],lat:40.0167,lng:-79.8884},
+
+  // WEDNESDAY
+  {day:"Wednesday",time:"08:00",name:"Rise & Shine Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","JT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Wednesday",time:"10:00",name:"Morning Glory",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF"],lat:40.4278,lng:-80.0278},
+  {day:"Wednesday",time:"10:00",name:"Recovery on the Hill",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","SD","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Wednesday",time:"10:00",name:"Wednesday Morning Sharpsburg Group",address:"201 9th Street",city:"Sharpsburg",state:"PA",zip:"15215",formats:["O","IP","WC"],lat:40.4912,lng:-79.9534},
+  {day:"Wednesday",time:"12:00",name:"Afternoon Delight Group",address:"8800 Peebles Road",city:"Allison Park",state:"PA",zip:"15101",formats:["O","D","SD","So"],lat:40.5634,lng:-79.9634},
+  {day:"Wednesday",time:"12:00",name:"Amazing Journey Group",address:"56 Prestley Road",city:"Bridgeville",state:"PA",zip:"15017",formats:["O","JT","WC"],lat:40.3534,lng:-80.1012},
+  {day:"Wednesday",time:"12:00",name:"Mount Oliver Do It Now Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","D"],lat:40.4012,lng:-79.9834},
+  {day:"Wednesday",time:"12:00",name:"Egos Aside",address:"100 Center Ave",city:"Butler",state:"PA",zip:"16001",formats:["O","B","D"],lat:40.8615,lng:-79.8953},
+  {day:"Wednesday",time:"12:00",name:"McKeesport New Came to Believe Group",address:"1510 Versailles Avenue",city:"McKeesport",state:"PA",zip:"15132",formats:["O","D","WC","BK"],lat:40.3434,lng:-79.8634},
+  {day:"Wednesday",time:"12:00",name:"No Addict Turned Away Group",address:"5801 Hampton St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","So","WC"],lat:40.4534,lng:-79.9234},
+  {day:"Wednesday",time:"12:00",name:"Noon Alternative Group",address:"47 North Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D"],lat:40.1734,lng:-80.2462},
+  {day:"Wednesday",time:"12:00",name:"Steps We Take",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","BT","IW","SG","St","Tr","WC","BK","NS","SPAD"],lat:39.9937,lng:-80.7401},
+  {day:"Wednesday",time:"12:00",name:"Together We Can Group",address:"912 East State Street",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","JT","WC"],lat:41.2334,lng:-80.5012},
+  {day:"Wednesday",time:"13:30",name:"High Hope Group",address:"601 N. Aiken Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","St"],lat:40.4534,lng:-79.9234},
+  {day:"Wednesday",time:"14:00",name:"Easy Does It Group",address:"345 College Avenue",city:"Beaver",state:"PA",zip:"15009",formats:["O","D"],lat:40.6890,lng:-80.3456},
+  {day:"Wednesday",time:"17:00",name:"The Hope Group of NA",address:"415 Lincoln Ave",city:"Pittsburgh",state:"PA",zip:"15206",formats:["D","SD","Li"],lat:40.4534,lng:-79.9234},
+  {day:"Wednesday",time:"17:00",name:"We Do Recover Group",address:"7507 Kelly Street",city:"Pittsburgh",state:"PA",zip:"15208",formats:["O","D","Li"],lat:40.4534,lng:-79.9234},
+  {day:"Wednesday",time:"17:30",name:"Living Clean Group",address:"574 Philadelphia Street",city:"Indiana",state:"PA",zip:"15701",formats:["O","WC","LC"],lat:40.6212,lng:-79.1534},
+  {day:"Wednesday",time:"18:00",name:"Alive & Free",address:"250 West 7th Street",city:"Erie",state:"PA",zip:"16501",formats:["O","SG","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Wednesday",time:"18:00",name:"Carry the Message",address:"25 West Main St",city:"North East",state:"PA",zip:"16428",formats:["D","SG","BK","AB","ENG","Li"],lat:42.2112,lng:-79.8334},
+  {day:"Wednesday",time:"18:00",name:"JOURNEY TO FREEDOM",address:"912 E. State Street",city:"Sharon",state:"PA",zip:"16146",formats:["O"],lat:41.2334,lng:-80.5012},
+  {day:"Wednesday",time:"18:00",name:"Serenity Sisters",address:"120 Sunset Drive",city:"Butler",state:"PA",zip:"16001",formats:["W","BK","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Wednesday",time:"18:00",name:"Stronger Together",address:"550 South Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D"],lat:40.1734,lng:-80.2462},
+  {day:"Wednesday",time:"18:30",name:"5 & Dime Group",address:"60 Morgantown Street",city:"Uniontown",state:"PA",zip:"15401",formats:["D"],lat:39.9001,lng:-79.7317},
+  {day:"Wednesday",time:"18:30",name:"Double Bubble Group",address:"300 S. Walnut Lane Suite 301",city:"Beaver",state:"PA",zip:"15009",formats:["O","B","SD","So","WC"],lat:40.6890,lng:-80.3456},
+  {day:"Wednesday",time:"18:30",name:"Polish Hill Let's Get Honest Group",address:"470 30th Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["C","RF","WC","BK"],lat:40.4512,lng:-79.9634},
+  {day:"Wednesday",time:"18:30",name:"Surrender to Recovery Group",address:"230 3rd Ave",city:"Rankin",state:"PA",zip:"15104",formats:["O","D","So","St","WC"],lat:40.4012,lng:-79.8634},
+  {day:"Wednesday",time:"18:30",name:"Thousand Never Enough",address:"215 Whistler Street",city:"Hollsopple",state:"PA",zip:"15935",formats:["O","D","To","WC"],lat:40.2234,lng:-78.9434},
+  {day:"Wednesday",time:"18:45",name:"Hope & Freedom Group",address:"351 Montgomery Avenue",city:"Washington",state:"PA",zip:"15301",formats:["O","D","WC","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Wednesday",time:"19:00",name:"2nd Chance Survivors",address:"466 Harmony Road",city:"Punxsutawney",state:"PA",zip:"15767",formats:["O","D","WC","Li"],lat:40.9434,lng:-78.9684},
+  {day:"Wednesday",time:"19:00",name:"Addicts at Work Group",address:"23 Manse Street",city:"Washington",state:"PA",zip:"15301",formats:["O","BT","D","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Wednesday",time:"19:00",name:"Clean Tyme Group",address:"903 8th Avenue",city:"Beaver Falls",state:"PA",zip:"15010",formats:["O","RF","WC"],lat:40.7534,lng:-80.3212},
+  {day:"Wednesday",time:"19:00",name:"Courage to Change Group",address:"84 W. Wheeling Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D","RF","SD","So","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Wednesday",time:"19:00",name:"Flow of Life",address:"218 E. Jefferson St.",city:"Butler",state:"PA",zip:"16001",formats:["O","D","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Wednesday",time:"19:00",name:"Freedom From Addiction",address:"769 Springfield Rd",city:"Columbiana",state:"OH",zip:"44408",formats:["O"],lat:40.8834,lng:-80.6934},
+  {day:"Wednesday",time:"19:00",name:"Lawrenceville HALT Group",address:"5225 Holmes Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","D"],lat:40.4712,lng:-79.9534},
+  {day:"Wednesday",time:"19:00",name:"Hugs Instead of Drugs Group",address:"1228 Brinkerton Road",city:"Greensburg",state:"PA",zip:"15601",formats:["C","D","SD","So","WC"],lat:40.3012,lng:-79.5412},
+  {day:"Wednesday",time:"19:00",name:"Homewood It Works Group",address:"6940 Franktown Ave",city:"Pittsburgh",state:"PA",zip:"15208",formats:["O","D","WC","Li"],lat:40.4534,lng:-79.9234},
+  {day:"Wednesday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Wednesday",time:"19:00",name:"Sharpsburg Living The Program",address:"201 9th Street",city:"Pittsburgh",state:"PA",zip:"15215",formats:["O","WC"],lat:40.4912,lng:-79.9534},
+  {day:"Wednesday",time:"19:00",name:"New Beginnings",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","Li"],lat:41.0034,lng:-80.3467},
+  {day:"Wednesday",time:"19:00",name:"No Matter What Group",address:"35 Ridge Avenue",city:"Homer City",state:"PA",zip:"15748",formats:["O","D","To","BK"],lat:40.5412,lng:-79.1634},
+  {day:"Wednesday",time:"19:00",name:"Bellevue Real Deal Group",address:"3830 California Avenue",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D","So","BK"],lat:40.4556,lng:-80.0134},
+  {day:"Wednesday",time:"19:00",name:"Say Uncle",address:"5543 Scottdale-Dawson Rd",city:"Scottdale",state:"PA",zip:"15683",formats:["O","Li"],lat:40.1012,lng:-79.5834},
+  {day:"Wednesday",time:"19:00",name:"Woodsdale Start To Live",address:"905 National Road",city:"Wheeling",state:"WV",zip:"26003",formats:["O","B","D"],lat:40.0640,lng:-80.7212},
+  {day:"Wednesday",time:"19:00",name:"There's Hope",address:"921 North Center Street",city:"Corry",state:"PA",zip:"16407",formats:["O","RF","SD","BK"],lat:41.9234,lng:-79.6434},
+  {day:"Wednesday",time:"19:00",name:"Trinity Alive & Kicken",address:"616 W North Ave",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","WC"],lat:40.4556,lng:-80.0134},
+  {day:"Wednesday",time:"19:00",name:"Turnpike Group",address:"1787 Arona Rd",city:"Irwin",state:"PA",zip:"15642",formats:["C","D","Li"],lat:40.3251,lng:-79.7006},
+  {day:"Wednesday",time:"19:00",name:"Upper Saint Clair Uncommon Group",address:"80 Bartley Road",city:"Pittsburgh",state:"PA",zip:"15241",formats:["O","D"],lat:40.3312,lng:-80.0678},
+  {day:"Wednesday",time:"19:00",name:"United Freedom",address:"118 Grant Street",city:"Franklin",state:"PA",zip:"16323",formats:["O","D","SD","Li"],lat:41.3934,lng:-79.8312},
+  {day:"Wednesday",time:"19:00",name:"Why It Works",address:"7180 Perry Hwy",city:"Erie",state:"PA",zip:"16509",formats:["D","Tr","BK","GP","Li"],lat:42.0634,lng:-80.1512},
+  {day:"Wednesday",time:"19:30",name:"Basic Text and Bagels",address:"6241 Saltsburg Rd",city:"Pittsburgh",state:"PA",zip:"15235",formats:["O","WC","BK"],lat:40.4734,lng:-79.8251},
+  {day:"Wednesday",time:"19:30",name:"Brookwood Group",address:"480 PA-519",city:"Eighty Four",state:"PA",zip:"15330",formats:["O","BK"],lat:40.1634,lng:-80.1234},
+  {day:"Wednesday",time:"19:30",name:"Chapter Nine Group",address:"1320 Church Street",city:"Ambridge",state:"PA",zip:"15003",formats:["O","D"],lat:40.5912,lng:-80.2334},
+  {day:"Wednesday",time:"19:30",name:"Come Together",address:"200 Church St",city:"Turtle Creek",state:"PA",zip:"15145",formats:["O","D"],lat:40.4134,lng:-79.8234},
+  {day:"Wednesday",time:"19:30",name:"Eagle's Nest Recovery",address:"25 Campbell St",city:"Avella",state:"PA",zip:"15312",formats:["O","D","So","WC"],lat:40.2734,lng:-80.4634},
+  {day:"Wednesday",time:"19:30",name:"High Hopes Group",address:"510 Locust Street",city:"Johnstown",state:"PA",zip:"15901",formats:["O","D"],lat:40.3267,lng:-78.9201},
+  {day:"Wednesday",time:"19:30",name:"Hope Not Dope",address:"522 N. 7th Avenue",city:"Juniata",state:"PA",zip:"16601",formats:["O","D","SD","Li"],lat:40.5187,lng:-78.4052},
+  {day:"Wednesday",time:"19:30",name:"Meditation In Zeli",address:"415 E Grandview Avenue",city:"Zelienople",state:"PA",zip:"16063",formats:["C","D","Li"],lat:40.7934,lng:-80.1434},
+  {day:"Wednesday",time:"19:30",name:"Miracles Happen",address:"343 Pennsylvania Ave",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Wednesday",time:"19:30",name:"NA Way Group",address:"145 South Juliana Street",city:"Bedford",state:"PA",zip:"15522",formats:["O","D","BK"],lat:40.0234,lng:-78.5034},
+  {day:"Wednesday",time:"19:30",name:"Coraopolis Principles First Group",address:"1290 Silver Lane",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","D","To"],lat:40.4712,lng:-80.0834},
+  {day:"Wednesday",time:"19:30",name:"Whitehall See the Light Group",address:"418 Maxwell Drive",city:"Pittsburgh",state:"PA",zip:"15236",formats:["O","WC","BK"],lat:40.3612,lng:-79.9934},
+  {day:"Wednesday",time:"19:30",name:"We Can Do It Group",address:"3252 Main Street",city:"Weirton",state:"WV",zip:"26062",formats:["O","D","WC","Li"],lat:40.4134,lng:-80.5412},
+  {day:"Wednesday",time:"19:30",name:"Wednesday Night Choice Group",address:"699 Staumbaugh Avenue",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","So","St","WC","BK"],lat:41.2334,lng:-80.5012},
+  {day:"Wednesday",time:"19:30",name:"Wednesday Night Zelienople Group",address:"415 East Grandview Ave",city:"Zelienople",state:"PA",zip:"16063",formats:["D"],lat:40.7934,lng:-80.1434},
+  {day:"Wednesday",time:"20:00",name:"Come & Get It Group",address:"6003 Freeport Road",city:"Natrona Heights",state:"PA",zip:"15065",formats:["O","RF","SD","Li"],lat:40.6212,lng:-79.7234},
+  {day:"Wednesday",time:"20:00",name:"North Hills Group",address:"517 Sangree Road",city:"Pittsburgh",state:"PA",zip:"15237",formats:["C","D"],lat:40.5434,lng:-79.9634},
+  {day:"Wednesday",time:"20:00",name:"West End One Page at a Time Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","WC","BK"],lat:40.4278,lng:-80.0278},
+  {day:"Wednesday",time:"20:00",name:"Stick & Stay Group",address:"113 Market Street",city:"Kittanning",state:"PA",zip:"16201",formats:["O","D","WC"],lat:40.8151,lng:-79.5234},
+  {day:"Wednesday",time:"20:00",name:"We Are Hooked On Hope Group",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","D","WC"],lat:40.4712,lng:-80.0834},
+  {day:"Wednesday",time:"20:00",name:"Millcreek Without Parallel",address:"2615 West 32nd Street",city:"Erie",state:"PA",zip:"16506",formats:["O","D","WC"],lat:42.0912,lng:-80.1634},
+
+  // THURSDAY
+  {day:"Thursday",time:"08:00",name:"Rise & Shine Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","JT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Thursday",time:"10:00",name:"West End Morning Glory Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Thursday",time:"10:00",name:"Recovery on the Hill",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","SD","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Thursday",time:"11:00",name:"Daily Meditations Group",address:"860 Wallis Avenue",city:"Sharon",state:"PA",zip:"16146",formats:["O","D"],lat:41.2334,lng:-80.5012},
+  {day:"Thursday",time:"11:00",name:"Eye Openers 2",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","BT"],lat:41.0034,lng:-80.3467},
+  {day:"Thursday",time:"12:00",name:"Lawrenceville Chapter 7 Group",address:"5225 Holmes Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","D"],lat:40.4712,lng:-79.9534},
+  {day:"Thursday",time:"12:00",name:"Ladies & Gents At Noon",address:"743 Brownsville Rd.",city:"Pittsburgh",state:"PA",zip:"15210",formats:["D","W"],lat:40.4012,lng:-79.9834},
+  {day:"Thursday",time:"12:00",name:"Living in the Moment Group",address:"15 East 2nd Street",city:"Greensburg",state:"PA",zip:"15601",formats:["O","D","WC","BK"],lat:40.3012,lng:-79.5412},
+  {day:"Thursday",time:"12:00",name:"Mid-Day Journey Group",address:"255 Center Church Rd",city:"McMurray",state:"PA",zip:"15317",formats:["O","D","RF"],lat:40.2812,lng:-80.1512},
+  {day:"Thursday",time:"12:00",name:"Start To Live At Noon Group",address:"5801 Hampton St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D"],lat:40.4534,lng:-79.9234},
+  {day:"Thursday",time:"12:00",name:"The Journey Continues",address:"132 South 4th St",city:"Duquesne",state:"PA",zip:"15110",formats:["O","D","So","St","BK"],lat:40.3734,lng:-79.8634},
+  {day:"Thursday",time:"12:00",name:"Mt. Washington Thursday Noon Group",address:"319 West Sycamore Street",city:"Pittsburgh",state:"PA",zip:"15211",formats:["O","D","BK"],lat:40.4201,lng:-80.0112},
+  {day:"Thursday",time:"12:00",name:"Vigilance",address:"250 West 7th Street",city:"Erie",state:"PA",zip:"16501",formats:["O","RF","SD","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Thursday",time:"12:00",name:"Pleasant Valley We Do Recover II",address:"1343 National Road",city:"Wheeling",state:"WV",zip:"26003",formats:["O","JT","WC"],lat:40.0640,lng:-80.7212},
+  {day:"Thursday",time:"17:00",name:"Alive At Five Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","IP","SD","So","WC"],lat:40.4512,lng:-79.9212},
+  {day:"Thursday",time:"17:30",name:"Miracles Happen Group",address:"1826 Freeport Rd",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","RF","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Thursday",time:"18:00",name:"Miracles in Chester",address:"240 Carolina Ave",city:"Chester",state:"WV",zip:"26034",formats:["O","D"],lat:40.6034,lng:-80.5634},
+  {day:"Thursday",time:"18:00",name:"Point of Freedom",address:"128 N McKean St",city:"Butler",state:"PA",zip:"16001",formats:["O","WC","BK","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Thursday",time:"18:00",name:"Primary Purpose",address:"1000 Scalp Ave",city:"Johnstown",state:"PA",zip:"15904",formats:["O","D","WC","Li"],lat:40.3267,lng:-78.9201},
+  {day:"Thursday",time:"18:00",name:"Wheeling NA Central",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","WC","BK","NS","SPAD"],lat:39.9937,lng:-80.7401},
+  {day:"Thursday",time:"18:30",name:"12 Step Spiritual Thang",address:"707 Sassafras Street",city:"Erie",state:"PA",zip:"16501",formats:["O","BT","WC"],lat:42.1023,lng:-80.0834},
+  {day:"Thursday",time:"18:30",name:"Lost and Found",address:"14 Harriott Ave",city:"Oil City",state:"PA",zip:"16301",formats:["O","D","WC"],lat:41.4312,lng:-79.7062},
+  {day:"Thursday",time:"18:30",name:"Unloaded",address:"600 Wood Street",city:"Clarion",state:"PA",zip:"16214",formats:["O","SD","WC"],lat:41.2134,lng:-79.3784},
+  {day:"Thursday",time:"18:30",name:"We Do Recover Group",address:"101 S. College Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D","To","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Thursday",time:"19:00",name:"A New Beginning Group",address:"236 Thomas Road",city:"McMurray",state:"PA",zip:"15317",formats:["O","BK"],lat:40.2812,lng:-80.1512},
+  {day:"Thursday",time:"19:00",name:"Dawson Group",address:"209 Griscom Street",city:"Dawson",state:"PA",zip:"15428",formats:["O","RF"],lat:40.0434,lng:-79.6934},
+  {day:"Thursday",time:"19:00",name:"En route to Recovery",address:"1279 Claysville United Methodist",city:"Claysville",state:"PA",zip:"15323",formats:["O","WC"],lat:40.1234,lng:-80.4156},
+  {day:"Thursday",time:"19:00",name:"Essence",address:"1209 7th Avenue",city:"Beaver Falls",state:"PA",zip:"15010",formats:["O","St","Tr","WC"],lat:40.7534,lng:-80.3212},
+  {day:"Thursday",time:"19:00",name:"Brookline Experience The Change Group",address:"1036 Brookline Blvd",city:"Pittsburgh",state:"PA",zip:"15226",formats:["O","D","WC"],lat:40.3934,lng:-80.0201},
+  {day:"Thursday",time:"19:00",name:"First Stop Group",address:"2319 Murray Avenue",city:"Pittsburgh",state:"PA",zip:"15217",formats:["O","D","WC","Li"],lat:40.4312,lng:-79.9201},
+  {day:"Thursday",time:"19:00",name:"Food for the Spirit",address:"3577 McClure Ave",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D","RF","SD","Li"],lat:40.4556,lng:-80.0134},
+  {day:"Thursday",time:"19:00",name:"Freedom to Change",address:"1907 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["SD"],lat:40.4012,lng:-79.9834},
+  {day:"Thursday",time:"19:00",name:"West View Hopeful Horizons Group",address:"305 Center Avenue",city:"West View",state:"PA",zip:"15229",formats:["O","WC","BK"],lat:40.5312,lng:-80.0312},
+  {day:"Thursday",time:"19:00",name:"Hugs Not Drugs Group",address:"410 Wykes Street",city:"Aliquippa",state:"PA",zip:"15001",formats:["O","BT","Li"],lat:40.6101,lng:-80.2712},
+  {day:"Thursday",time:"19:00",name:"Invisible Touch Group",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","SD"],lat:41.0034,lng:-80.3467},
+  {day:"Thursday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Thursday",time:"19:00",name:"Just for Thursday",address:"4836 Wexford Run Rd",city:"Bradford Woods",state:"PA",zip:"15015",formats:["O"],lat:40.6434,lng:-80.0756},
+  {day:"Thursday",time:"19:00",name:"Love In Action Group",address:"554 Stanton Street",city:"Greensburg",state:"PA",zip:"15601",formats:["O","D","RF","WC"],lat:40.3012,lng:-79.5412},
+  {day:"Thursday",time:"19:00",name:"New Hope Group",address:"148 East Shenango Street",city:"Sharpsville",state:"PA",zip:"16150",formats:["O","D"],lat:41.2512,lng:-80.4734},
+  {day:"Thursday",time:"19:00",name:"No Matter What",address:"822 West Main St",city:"Mt. Pleasant",state:"PA",zip:"15666",formats:["O","WC","Li"],lat:40.1512,lng:-79.5434},
+  {day:"Thursday",time:"19:00",name:"Principles Before Personalities Group",address:"132 East Union Street",city:"Somerset",state:"PA",zip:"15501",formats:["O","RF","WC"],lat:40.0051,lng:-79.0784},
+  {day:"Thursday",time:"19:00",name:"Recovery at the Rock Group",address:"351 S. Main St",city:"Slippery Rock",state:"PA",zip:"16057",formats:["O","D"],lat:41.0634,lng:-80.0584},
+  {day:"Thursday",time:"19:00",name:"Stop Dying Start Living Group",address:"310 Oak Street",city:"Irwin",state:"PA",zip:"15642",formats:["O","D","St","WC","BK"],lat:40.3251,lng:-79.7006},
+  {day:"Thursday",time:"19:00",name:"Subject To Revision Group",address:"285 Twolick Drive",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","WC","BK"],lat:40.6212,lng:-79.1534},
+  {day:"Thursday",time:"19:00",name:"The Plot Thickens Group",address:"5225 Holmes Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","D","St"],lat:40.4712,lng:-79.9534},
+  {day:"Thursday",time:"19:00",name:"Wilkinsburg Turning Point Group",address:"812 Swissvale Avenue",city:"Pittsburgh",state:"PA",zip:"15221",formats:["O","D","WC","Li"],lat:40.4434,lng:-79.8812},
+  {day:"Thursday",time:"19:00",name:"Larimer Veterans In Recovery Group",address:"945 Washington Blvd",city:"Pittsburgh",state:"PA",zip:"15206",formats:["C","D"],lat:40.4534,lng:-79.9234},
+  {day:"Thursday",time:"19:00",name:"Vision of Hope",address:"3642 W 26th Street",city:"Erie",state:"PA",zip:"16506",formats:["O","RF","WC"],lat:42.0912,lng:-80.1634},
+  {day:"Thursday",time:"19:00",name:"We Do Recover Group",address:"1240 Buena Vista Street",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D","So","St","BK"],lat:40.4556,lng:-80.0134},
+  {day:"Thursday",time:"19:00",name:"Willingness Trust & Faith",address:"3001 Fairway Drive",city:"Altoona",state:"PA",zip:"16602",formats:["O","D","WC","BK","Li"],lat:40.5187,lng:-78.4052},
+  {day:"Thursday",time:"19:00",name:"Women In Motion Group",address:"90 West Chestnut Street",city:"Washington",state:"PA",zip:"15301",formats:["O"],lat:40.1734,lng:-80.2462},
+  {day:"Thursday",time:"19:30",name:"Hill District Addison Terrace Group",address:"2001 Wylie Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","RF","So","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Thursday",time:"19:30",name:"Back To Basics Group",address:"241 N Main Street",city:"Butler",state:"PA",zip:"16001",formats:["O","D","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Thursday",time:"19:30",name:"Friendly Group",address:"436 29th Street",city:"McKeesport",state:"PA",zip:"15132",formats:["O","So","BK"],lat:40.3434,lng:-79.8634},
+  {day:"Thursday",time:"19:30",name:"How It Works Group",address:"351 Montgomery Avenue",city:"Washington",state:"PA",zip:"15301",formats:["O","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Thursday",time:"19:30",name:"New Freedom",address:"18320 Conneaut Lake Road",city:"Meadville",state:"PA",zip:"16335",formats:["O","OE"],lat:41.6415,lng:-80.1512},
+  {day:"Thursday",time:"19:30",name:"No Matter What",address:"2025 Eastern Avenue",city:"Erie",state:"PA",zip:"16510",formats:["O","D","WC","Li"],lat:42.1001,lng:-80.0612},
+  {day:"Thursday",time:"19:30",name:"Quarantine Your Addiction",address:"800 7th Street",city:"Moundsville",state:"WV",zip:"26041",formats:["O","D","WC","NS"],lat:39.9212,lng:-80.7401},
+  {day:"Thursday",time:"19:30",name:"Sink or Swim Group",address:"215 Central Ave",city:"Canonsburg",state:"PA",zip:"15317",formats:["O","RF","WC"],lat:40.2634,lng:-80.1856},
+  {day:"Thursday",time:"19:30",name:"Sweetwater Recovery Group",address:"414 Grant Street",city:"Sewickley",state:"PA",zip:"15143",formats:["O","D","SD","So"],lat:40.5434,lng:-80.1834},
+  {day:"Thursday",time:"19:30",name:"Thursday Night Men's Meeting",address:"2931 Myrtle Street",city:"Erie",state:"PA",zip:"16508",formats:["O","M","BK"],lat:42.0912,lng:-80.1634},
+  {day:"Thursday",time:"19:30",name:"Together We Can Group",address:"84 West Wheeling Street",city:"Washington",state:"PA",zip:"15301",formats:["O","SD","So","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Thursday",time:"19:30",name:"Turning It Over Group",address:"420 Maplewood Avenue",city:"Ambridge",state:"PA",zip:"15003",formats:["O","D","BK"],lat:40.5912,lng:-80.2334},
+  {day:"Thursday",time:"19:30",name:"Uniontown Thursday Night Group",address:"60 Morgantown St",city:"Uniontown",state:"PA",zip:"15401",formats:["C","So"],lat:39.9001,lng:-79.7317},
+  {day:"Thursday",time:"19:30",name:"Upper Saint Clair Group",address:"2040 Washington Road",city:"Pittsburgh",state:"PA",zip:"15241",formats:["O","D","WC"],lat:40.3312,lng:-80.0678},
+  {day:"Thursday",time:"19:45",name:"KISS Group",address:"314 8th Avenue",city:"Johnstown",state:"PA",zip:"15906",formats:["O","D","IP","RF","SD","So","BK"],lat:40.3267,lng:-78.9201},
+  {day:"Thursday",time:"20:00",name:"Carmichaels Group",address:"224 South Market Street",city:"Carmichaels",state:"PA",zip:"15320",formats:["O","BT","D","WC"],lat:39.8934,lng:-79.9784},
+  {day:"Thursday",time:"20:00",name:"West End NA Way Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Thursday",time:"20:00",name:"New Perspective",address:"1156 Pleasant View Drive",city:"Vandergrift",state:"PA",zip:"15690",formats:["O","D","WC"],lat:40.6012,lng:-79.5634},
+  {day:"Thursday",time:"20:00",name:"No Matter What",address:"316 3rd Ave",city:"Avonmore",state:"PA",zip:"15618",formats:["O","D"],lat:40.6312,lng:-79.4734},
+  {day:"Thursday",time:"20:00",name:"Oakmont Group",address:"415 Pennsylvania Avenue",city:"Oakmont",state:"PA",zip:"15139",formats:["O","D","SD","So","WC"],lat:40.5212,lng:-79.8434},
+  {day:"Thursday",time:"20:00",name:"Saxonburg 12 and 12",address:"101 Main Street",city:"Saxonburg",state:"PA",zip:"16056",formats:["SG","St"],lat:40.7512,lng:-79.8134},
+  {day:"Thursday",time:"20:00",name:"Thursday Night Recovery Group",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["O","SD","So","WC"],lat:40.1401,lng:-79.8984},
+  {day:"Thursday",time:"20:00",name:"Time for a Change",address:"6241 Saltsburg Rd",city:"Pittsburgh",state:"PA",zip:"15235",formats:["O","D","WC"],lat:40.4734,lng:-79.8251},
+  {day:"Thursday",time:"20:00",name:"Your Choice Group",address:"200 Oak Street",city:"Kittanning",state:"PA",zip:"16201",formats:["O","D","WC"],lat:40.8151,lng:-79.5234},
+  {day:"Thursday",time:"20:30",name:"Dormont Group",address:"3104 West Liberty Avenue",city:"Pittsburgh",state:"PA",zip:"15216",formats:["O","D"],lat:40.3934,lng:-80.0201},
+  {day:"Thursday",time:"21:00",name:"Keep it Simple",address:"6044 US-30 E Ste 400",city:"Greensburg",state:"PA",zip:"15601",formats:["O","SD","SG","WC","Li"],lat:40.3012,lng:-79.5412},
+
+  // FRIDAY
+  {day:"Friday",time:"08:00",name:"Rise & Shine Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","JT","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Friday",time:"10:00",name:"Early Risers",address:"126 W. Pennsylvania Ave",city:"New Stanton",state:"PA",zip:"15672",formats:["O","D","WC","Li"],lat:40.2234,lng:-79.6084},
+  {day:"Friday",time:"10:00",name:"West End Morning Glory Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Friday",time:"10:00",name:"Recovery on the Hill",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","SD","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Friday",time:"11:00",name:"Just For Today Group",address:"912 E. State Street",city:"Sharon",state:"PA",zip:"16146",formats:["C","D","WC"],lat:41.2334,lng:-80.5012},
+  {day:"Friday",time:"12:00",name:"A Fresh Start",address:"145 Clark Bldg Rd #5",city:"Bedford",state:"PA",zip:"15522",formats:["O","D","WC","Li"],lat:40.0234,lng:-78.5034},
+  {day:"Friday",time:"12:00",name:"A Pathway to Spiritual Growth",address:"16 Central Avenue",city:"Oil City",state:"PA",zip:"16301",formats:["O","JT","St","Tr","SPAD"],lat:41.4312,lng:-79.7062},
+  {day:"Friday",time:"12:00",name:"Afternoon Delight Group",address:"8800 Peebles Road",city:"Allison Park",state:"PA",zip:"15101",formats:["C","D","SD","So"],lat:40.5634,lng:-79.9634},
+  {day:"Friday",time:"12:00",name:"Come As You Are Group",address:"601 Lincoln Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["C","D","WC"],lat:40.1401,lng:-79.8984},
+  {day:"Friday",time:"12:00",name:"Egos Aside",address:"100 Center Ave",city:"Butler",state:"PA",zip:"16001",formats:["O","B","D"],lat:40.8615,lng:-79.8953},
+  {day:"Friday",time:"12:00",name:"Friday Freedom",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Friday",time:"12:00",name:"Mount Oliver High Noon Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","D"],lat:40.4012,lng:-79.9834},
+  {day:"Friday",time:"12:00",name:"McKeesport New Came to Believe Group",address:"1510 Versailles Avenue",city:"McKeesport",state:"PA",zip:"15132",formats:["O","D","WC","BK"],lat:40.3434,lng:-79.8634},
+  {day:"Friday",time:"12:00",name:"New Day",address:"1826 Freeport Rd",city:"New Kensington",state:"PA",zip:"15068",formats:["O","So","St","Li"],lat:40.5701,lng:-79.7634},
+  {day:"Friday",time:"12:00",name:"No Addict Turned Away Group",address:"5801 Hampton St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","So","WC"],lat:40.4534,lng:-79.9234},
+  {day:"Friday",time:"12:00",name:"Noon Alternative Group",address:"47 North Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D"],lat:40.1734,lng:-80.2462},
+  {day:"Friday",time:"12:00",name:"Self Esteem Group",address:"5801 Forbes Avenue",city:"Pittsburgh",state:"PA",zip:"15217",formats:["O"],lat:40.4312,lng:-79.9201},
+  {day:"Friday",time:"12:00",name:"Surrender To the High Cost of Low Living Group",address:"343 Pennsylvania Avenue",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Friday",time:"13:30",name:"Turn The Page",address:"574 Philadelphia St",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","WC","BK"],lat:40.6212,lng:-79.1534},
+  {day:"Friday",time:"17:00",name:"Alive At Five Group",address:"6117 Broad Street",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","IP","SD","So","WC"],lat:40.4512,lng:-79.9212},
+  {day:"Friday",time:"17:30",name:"I Can't We Can",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Friday",time:"18:00",name:"Get Lit",address:"20 E. Washington St.",city:"New Castle",state:"PA",zip:"16101",formats:["O","W","Li"],lat:41.0034,lng:-80.3467},
+  {day:"Friday",time:"18:00",name:"Growing Tree Group",address:"697 Maplewood Ave",city:"Ambridge",state:"PA",zip:"15003",formats:["O","D","WC"],lat:40.5912,lng:-80.2334},
+  {day:"Friday",time:"18:00",name:"Spiritual Awakenings",address:"620 Euclid Ave",city:"Saegertown",state:"PA",zip:"16443",formats:["O","WC"],lat:41.7234,lng:-80.1434},
+  {day:"Friday",time:"18:30",name:"Faith Works",address:"2931 Myrtle Street",city:"Erie",state:"PA",zip:"16508",formats:["O","D","To"],lat:42.0912,lng:-80.1634},
+  {day:"Friday",time:"18:30",name:"Fresh Start",address:"958 Lincoln Avenue",city:"Steubenville",state:"OH",zip:"43952",formats:["O","WC","LC"],lat:40.3601,lng:-80.6234},
+  {day:"Friday",time:"18:30",name:"Friday Night Sisters United",address:"235 4th Ave",city:"Rankin",state:"PA",zip:"15104",formats:["O","D","W","WC","NS","Li"],lat:40.4012,lng:-79.8634},
+  {day:"Friday",time:"18:30",name:"Light of Exposure Group",address:"480 Route 519",city:"Eighty Four",state:"PA",zip:"15330",formats:["O","D"],lat:40.1634,lng:-80.1234},
+  {day:"Friday",time:"18:30",name:"My Sisters Keeper",address:"200 4th Avenue",city:"Rankin",state:"PA",zip:"15104",formats:["O","D","JT","SD","Li"],lat:40.4012,lng:-79.8634},
+  {day:"Friday",time:"18:30",name:"Now or Never Group",address:"343 Pennsylvania Avenue",city:"Uniontown",state:"PA",zip:"15401",formats:["D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Friday",time:"18:30",name:"Principles Practice and Perspective",address:"1227 6th Avenue",city:"Beaver Falls",state:"PA",zip:"15010",formats:["C","SD"],lat:40.7534,lng:-80.3212},
+  {day:"Friday",time:"18:30",name:"Welcome Home You're Not Alone",address:"327 East 23rd Street",city:"Erie",state:"PA",zip:"16503",formats:["O","D","RF"],lat:42.1001,lng:-80.0612},
+  {day:"Friday",time:"18:30",name:"Womens NA Recovery",address:"602 4th Avenue",city:"Warren",state:"PA",zip:"16365",formats:["O","D","W"],lat:41.8434,lng:-79.1434},
+  {day:"Friday",time:"19:00",name:"A New Way To Live",address:"126 West Pennsylvania Ave",city:"New Stanton",state:"PA",zip:"15672",formats:["O","So","WC"],lat:40.2234,lng:-79.6084},
+  {day:"Friday",time:"19:00",name:"Common Welfare Group",address:"226 Fairfield Ave",city:"Johnstown",state:"PA",zip:"15906",formats:["O","D","WC","Li"],lat:40.3267,lng:-78.9201},
+  {day:"Friday",time:"19:00",name:"Millvale Expect A Miracle Group",address:"917 Evergreen Avenue",city:"Pittsburgh",state:"PA",zip:"15209",formats:["O","BT","D","RF","WC","BK"],lat:40.4912,lng:-79.9534},
+  {day:"Friday",time:"19:00",name:"Greenfield Friday Night Group",address:"911 Hazelwood Ave",city:"Pittsburgh",state:"PA",zip:"15217",formats:["O","D","St","Tr","TW","WC"],lat:40.4234,lng:-79.9412},
+  {day:"Friday",time:"19:00",name:"HOW Group",address:"858 Wallis Avenue",city:"Sharon",state:"PA",zip:"16146",formats:["O","D","So"],lat:41.2334,lng:-80.5012},
+  {day:"Friday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Friday",time:"19:00",name:"Just For Today Group",address:"140 N Elm Street",city:"Butler",state:"PA",zip:"16001",formats:["D","Li"],lat:40.8615,lng:-79.8953},
+  {day:"Friday",time:"19:00",name:"Living By The Text Group",address:"425 S. Arch Street",city:"Connellsville",state:"PA",zip:"15425",formats:["O","BT","D","WC","Li"],lat:40.0134,lng:-79.5884},
+  {day:"Friday",time:"19:00",name:"Living Clean",address:"244 South Broadway Ave",city:"Salem",state:"OH",zip:"44460",formats:["O","D"],lat:40.9001,lng:-80.8534},
+  {day:"Friday",time:"19:00",name:"Men & Women at Work Group",address:"23 Manse Street",city:"Washington",state:"PA",zip:"15301",formats:["C","D","WC"],lat:40.1734,lng:-80.2462},
+  {day:"Friday",time:"19:00",name:"Miracle on 9th Street",address:"220 9th Street",city:"Sharpsburg",state:"PA",zip:"15215",formats:["O","WC","Li"],lat:40.4912,lng:-79.9534},
+  {day:"Friday",time:"19:00",name:"Mr Clean Group",address:"609 Chess Street",city:"Monongahela",state:"PA",zip:"15063",formats:["O","D","Li"],lat:40.1951,lng:-79.9284},
+  {day:"Friday",time:"19:00",name:"New Beginning Group",address:"1325 Mission Road",city:"Latrobe",state:"PA",zip:"15650",formats:["O","D","WC"],lat:40.3212,lng:-79.3934},
+  {day:"Friday",time:"19:00",name:"Promise Is Freedom Group",address:"433 West Church Street",city:"Somerset",state:"PA",zip:"15501",formats:["O","RF","WC"],lat:40.0051,lng:-79.0784},
+  {day:"Friday",time:"19:00",name:"Shadyside Rainbow Bridge Group",address:"201 N Dithridge St.",city:"Pittsburgh",state:"PA",zip:"15213",formats:["O","D","GL","BK"],lat:40.4412,lng:-79.9534},
+  {day:"Friday",time:"19:00",name:"East Liberty Roup Group",address:"116 South Highland Avenue",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","D","SD","So","WC"],lat:40.4587,lng:-79.9234},
+  {day:"Friday",time:"19:00",name:"Solutions Group",address:"700 West Main Street",city:"Uniontown",state:"PA",zip:"15401",formats:["D"],lat:39.9001,lng:-79.7317},
+  {day:"Friday",time:"19:00",name:"Uniontown Friday Night Group",address:"34 Clarke Avenue",city:"Uniontown",state:"PA",zip:"15401",formats:["C","D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Friday",time:"19:00",name:"Verona Friday Night",address:"701 Allegheny River Boulevard",city:"Verona",state:"PA",zip:"15147",formats:["O","D"],lat:40.5034,lng:-79.8434},
+  {day:"Friday",time:"19:00",name:"Washington II Group",address:"47 N. Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","So"],lat:40.1734,lng:-80.2462},
+  {day:"Friday",time:"19:00",name:"We Do Recover",address:"42 E. High St.",city:"Union City",state:"PA",zip:"16438",formats:["O","WC","Li"],lat:41.8912,lng:-79.8384},
+  {day:"Friday",time:"19:00",name:"We Do Recover",address:"218 N Jefferson St",city:"Kittanning",state:"PA",zip:"16201",formats:["SD"],lat:40.8151,lng:-79.5234},
+  {day:"Friday",time:"19:30",name:"By Any Means Necessary Group",address:"127 5th Street",city:"Altoona",state:"PA",zip:"16602",formats:["O","BT","D","SD","So","WC","BK"],lat:40.5187,lng:-78.4052},
+  {day:"Friday",time:"19:30",name:"Centre Avenue Group",address:"2606 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","So","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Friday",time:"19:30",name:"Friday Night In the Book Group",address:"234 East Maiden Street",city:"Washington",state:"PA",zip:"15301",formats:["D","Li"],lat:40.1734,lng:-80.2462},
+  {day:"Friday",time:"19:30",name:"Friday Night Lights",address:"Shaler St. & Rutledge St.",city:"Pittsburgh",state:"PA",zip:"15211",formats:["JT"],lat:40.4201,lng:-80.0112},
+  {day:"Friday",time:"19:30",name:"Mount Oliver Friday Night Lit Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","BK"],lat:40.4012,lng:-79.9834},
+  {day:"Friday",time:"19:30",name:"Hugs Not Drugs",address:"111 Reed Street",city:"Oil City",state:"PA",zip:"16301",formats:["O","JT"],lat:41.4312,lng:-79.7062},
+  {day:"Friday",time:"19:30",name:"Our Gratitude Speaks",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","SD","So","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Friday",time:"19:30",name:"Recovery First",address:"120 Brook St.",city:"Titusville",state:"PA",zip:"16354",formats:["O"],lat:41.6284,lng:-79.6784},
+  {day:"Friday",time:"19:30",name:"Venetia Group",address:"255 Center Church Rd",city:"McMurray",state:"PA",zip:"15317",formats:["C","D"],lat:40.2812,lng:-80.1512},
+  {day:"Friday",time:"19:30",name:"We Can Make It Group",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["C","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Friday",time:"20:00",name:"Arnold Group",address:"408 8th St",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","So","WC"],lat:40.5701,lng:-79.7634},
+  {day:"Friday",time:"20:00",name:"Better Way Group",address:"500 Laurel Drive",city:"Monroeville",state:"PA",zip:"15146",formats:["C","D"],lat:40.4212,lng:-79.7712},
+  {day:"Friday",time:"20:00",name:"Clean Connection",address:"135 Decker Drive",city:"New Castle",state:"PA",zip:"16105",formats:["O","SD"],lat:41.0034,lng:-80.3467},
+  {day:"Friday",time:"20:00",name:"Clean For Today Group",address:"813 Indiana Avenue",city:"Monaca",state:"PA",zip:"15061",formats:["O","SD","So","BK","Li"],lat:40.6934,lng:-80.2734},
+  {day:"Friday",time:"20:00",name:"Freedom from the Boulevard Group",address:"933 Brookline Blvd",city:"Pittsburgh",state:"PA",zip:"15226",formats:["O","D","So","WC","BK"],lat:40.3934,lng:-80.0201},
+  {day:"Friday",time:"20:00",name:"NA Meeting",address:"314 S. 3rd Avenue",city:"Elizabeth",state:"PA",zip:"15037",formats:["O","D","WC"],lat:40.2712,lng:-79.8884},
+  {day:"Friday",time:"20:00",name:"New Beginnings",address:"956 S. Main Street",city:"Meadville",state:"PA",zip:"16335",formats:["C","RF","WC"],lat:41.6415,lng:-80.1512},
+  {day:"Friday",time:"20:00",name:"Point Of Freedom Group",address:"1000 Crossroads Dr.",city:"Oakdale",state:"PA",zip:"15071",formats:["O","D","SD","So","BK"],lat:40.3934,lng:-80.1834},
+  {day:"Friday",time:"20:00",name:"Recovery By The River Group",address:"314 South 3rd Avenue",city:"Elizabeth",state:"PA",zip:"15037",formats:["O","D","WC"],lat:40.2712,lng:-79.8884},
+  {day:"Friday",time:"20:00",name:"Serenity Cafe Group",address:"1520 Butler Plank Rd",city:"Glenshaw",state:"PA",zip:"15116",formats:["O","D","WC"],lat:40.5234,lng:-79.9534},
+  {day:"Friday",time:"20:00",name:"Solutions Group",address:"690 Morgantown Rd",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D","So","WC","BK"],lat:39.9001,lng:-79.7317},
+  {day:"Friday",time:"20:00",name:"Turn the Page Group",address:"259 South Evaline Street",city:"Pittsburgh",state:"PA",zip:"15224",formats:["C","RF","WC"],lat:40.4512,lng:-79.9634},
+  {day:"Friday",time:"20:00",name:"Why Die Group",address:"2510 Warren Rd",city:"Indiana",state:"PA",zip:"15701",formats:["O","RF","So","WC","CW"],lat:40.6212,lng:-79.1534},
+  {day:"Friday",time:"20:30",name:"West End Restored to Sanity Group",address:"1625 West Carson Street",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","RF","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Friday",time:"21:00",name:"Friday Night Candlelight",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["C","D","SD","So","WC"],lat:40.1401,lng:-79.8984},
+  {day:"Friday",time:"21:00",name:"Millcreek H.O.W.",address:"2615 West 32nd Street",city:"Erie",state:"PA",zip:"16506",formats:["O","To","WC","AB","QA"],lat:42.0912,lng:-80.1634},
+  {day:"Friday",time:"21:00",name:"McMurray Group",address:"105 Gateshead Drive",city:"McMurray",state:"PA",zip:"15317",formats:["O","D","NC","WC"],lat:40.2812,lng:-80.1512},
+  {day:"Friday",time:"21:00",name:"No Distinction at Nine",address:"100 Chapel View Drive",city:"Greensburg",state:"PA",zip:"15601",formats:["O","WC","Li","SPAD"],lat:40.3012,lng:-79.5412},
+  {day:"Friday",time:"21:30",name:"Friday Night Lights",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","To","WC","NS"],lat:39.9937,lng:-80.7401},
+  {day:"Friday",time:"22:00",name:"Northside Friday Late Night Group",address:"616 West North Avenue",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","CL","D"],lat:40.4556,lng:-80.0134},
+  {day:"Friday",time:"22:30",name:"Cranberry Candlelight Group",address:"2662 Rochester Road",city:"Cranberry Township",state:"PA",zip:"16066",formats:["C","CL","D","SD","So","WC"],lat:40.6934,lng:-80.1134},
+  {day:"Friday",time:"23:00",name:"24th Hour Group",address:"1790 Morris Street",city:"Waynesburg",state:"PA",zip:"15370",formats:["C","CL","D"],lat:39.8951,lng:-80.1784},
+  {day:"Friday",time:"23:59",name:"Mount Oliver Winners Never Quit Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","D","WC"],lat:40.4012,lng:-79.9834},
+
+  // SATURDAY
+  {day:"Saturday",time:"08:00",name:"Saturday Morning Eye Opener Group",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["C","D","WC","BK"],lat:40.1401,lng:-79.8984},
+  {day:"Saturday",time:"09:00",name:"Washington Literature in Motion Group",address:"700 Allison Avenue",city:"Washington",state:"PA",zip:"15301",formats:["O","BT","WC","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Saturday",time:"10:00",name:"A Narcotics Anonymous Meeting @ 10",address:"5543 Scottdale Dawson Rd",city:"Scottdale",state:"PA",zip:"15683",formats:["O","B","BT","St","Tr","WC"],lat:40.1012,lng:-79.5834},
+  {day:"Saturday",time:"10:00",name:"North Versailles Saturday Morning Group",address:"715 Lincoln Highway",city:"North Versailles",state:"PA",zip:"15137",formats:["O","WC","BK","Li"],lat:40.3934,lng:-79.8434},
+  {day:"Saturday",time:"10:00",name:"Weekend Warriors",address:"1625 W. Carson Street",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","RF","SD","WC"],lat:40.4278,lng:-80.0278},
+  {day:"Saturday",time:"10:30",name:"Higher Powered Group",address:"21 Dewey Street",city:"Etna",state:"PA",zip:"15223",formats:["O","D","WC"],lat:40.5012,lng:-79.9534},
+  {day:"Saturday",time:"10:30",name:"Just Do It Group",address:"2201 Murray Ave",city:"Pittsburgh",state:"PA",zip:"15217",formats:["O","D","SD","So"],lat:40.4312,lng:-79.9201},
+  {day:"Saturday",time:"10:30",name:"Just For Today Group",address:"60 Morgantown Street",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D","JT"],lat:39.9001,lng:-79.7317},
+  {day:"Saturday",time:"10:30",name:"No Longer Alone",address:"250 W 7th Ave",city:"Tarentum",state:"PA",zip:"15084",formats:["O","B"],lat:40.5934,lng:-79.7634},
+  {day:"Saturday",time:"10:30",name:"No Longer Alone Group",address:"847 10th Avenue",city:"Brackenridge",state:"PA",zip:"15014",formats:["O","D","BK"],lat:40.6112,lng:-79.7434},
+  {day:"Saturday",time:"10:30",name:"O.U.R Group",address:"1031 Roemer Blvd",city:"Farrell",state:"PA",zip:"16121",formats:["O","D","WC"],lat:41.2112,lng:-80.5034},
+  {day:"Saturday",time:"10:30",name:"Wilkinsburg Wake Up Group",address:"600 Pitt Street",city:"Pittsburgh",state:"PA",zip:"15221",formats:["O","So","St","Tr"],lat:40.4434,lng:-79.8812},
+  {day:"Saturday",time:"11:00",name:"Choices For Today Group",address:"708 West Washington Street",city:"New Castle",state:"PA",zip:"16101",formats:["D"],lat:41.0034,lng:-80.3467},
+  {day:"Saturday",time:"11:00",name:"Gratitude in the Hood",address:"327 East 23rd Street",city:"Erie",state:"PA",zip:"16503",formats:["O","D","To"],lat:42.1001,lng:-80.0612},
+  {day:"Saturday",time:"11:00",name:"Scott Township Saturday Morning Cartoon Alternative Group",address:"55 Forsythe Road",city:"Pittsburgh",state:"PA",zip:"15220",formats:["O","D"],lat:40.4012,lng:-80.0834},
+  {day:"Saturday",time:"11:30",name:"Lawrenceville Group",address:"286 Main Street",city:"Pittsburgh",state:"PA",zip:"15201",formats:["O","RF"],lat:40.4712,lng:-79.9534},
+  {day:"Saturday",time:"12:00",name:"Back To Life Group",address:"554 Stanton Street",city:"Greensburg",state:"PA",zip:"15601",formats:["O","D","WC"],lat:40.3012,lng:-79.5412},
+  {day:"Saturday",time:"12:00",name:"Clean & Serene Group",address:"665 Philadelphia Street",city:"Indiana",state:"PA",zip:"15701",formats:["O","D","To","WC"],lat:40.6212,lng:-79.1534},
+  {day:"Saturday",time:"12:00",name:"Come As You Are",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D","SD","So","WC"],lat:39.9937,lng:-80.7401},
+  {day:"Saturday",time:"12:00",name:"Give Yourself a Break Group",address:"47 North Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","To"],lat:40.1734,lng:-80.2462},
+  {day:"Saturday",time:"12:00",name:"Keep Your Day Going",address:"220 8th Street",city:"McKeesport",state:"PA",zip:"15132",formats:["O","BT","D","BK"],lat:40.3434,lng:-79.8634},
+  {day:"Saturday",time:"12:00",name:"Miracle On Main Group",address:"241 North Main Street",city:"Butler",state:"PA",zip:"16001",formats:["O","D"],lat:40.8615,lng:-79.8953},
+  {day:"Saturday",time:"12:00",name:"Hill District Serenity Group",address:"2621 Centre Avenue",city:"Pittsburgh",state:"PA",zip:"15219",formats:["O","D","So","WC"],lat:40.4434,lng:-79.9812},
+  {day:"Saturday",time:"13:00",name:"Genesis",address:"307 E. Washington Street",city:"Rochester",state:"PA",zip:"15074",formats:["O","D","WC"],lat:40.7012,lng:-80.2834},
+  {day:"Saturday",time:"13:00",name:"East Liberty Young At Heart Group",address:"250 North Highland Avenue",city:"Pittsburgh",state:"PA",zip:"15206",formats:["C","D","So"],lat:40.4587,lng:-79.9234},
+  {day:"Saturday",time:"18:00",name:"A New Way Of Life Group",address:"2370 Pittsburgh Road",city:"Smock",state:"PA",zip:"15480",formats:["O","D"],lat:39.9734,lng:-79.7834},
+  {day:"Saturday",time:"18:00",name:"Living Clean Group",address:"408 8th Street",city:"New Kensington",state:"PA",zip:"15068",formats:["O","D","WC","LC"],lat:40.5701,lng:-79.7634},
+  {day:"Saturday",time:"18:00",name:"Restored To Sanity",address:"1416 18th St",city:"Altoona",state:"PA",zip:"16601",formats:["O","D","RF","SD","So","WC","Li"],lat:40.5187,lng:-78.4052},
+  {day:"Saturday",time:"18:00",name:"Saturday Night Misfits",address:"581 Hansen Ave",city:"Lyndora",state:"PA",zip:"16045",formats:["O","D"],lat:40.8615,lng:-79.8953},
+  {day:"Saturday",time:"18:15",name:"New Vision Group",address:"16 Central Avenue",city:"Oil City",state:"PA",zip:"16301",formats:["O","D","SD","So"],lat:41.4312,lng:-79.7062},
+  {day:"Saturday",time:"18:30",name:"It Works How & Why Group",address:"109 West 3rd Avenue",city:"Warren",state:"PA",zip:"16365",formats:["O","D"],lat:41.8434,lng:-79.1434},
+  {day:"Saturday",time:"18:30",name:"Recovery Renegades",address:"800 Market St",city:"Mckeesport",state:"PA",zip:"15132",formats:["WC"],lat:40.3434,lng:-79.8634},
+  {day:"Saturday",time:"18:30",name:"Saturday Night Special Group",address:"378 Delaware Avenue",city:"Oakmont",state:"PA",zip:"15139",formats:["O","D","SD","So","Li"],lat:40.5212,lng:-79.8434},
+  {day:"Saturday",time:"19:00",name:"Another Look",address:"1101 Peach Street",city:"Erie",state:"PA",zip:"16501",formats:["O","D","IP","SD","So","WC","BK"],lat:42.1023,lng:-80.0834},
+  {day:"Saturday",time:"19:00",name:"Courage To Change Group",address:"100 Parkridge Drive",city:"Aliquippa",state:"PA",zip:"15001",formats:["O","RF","WC"],lat:40.6101,lng:-80.2712},
+  {day:"Saturday",time:"19:00",name:"Free For Life Group",address:"1228 Brinkerton rd",city:"Greensburg",state:"PA",zip:"15602",formats:["O","D","WC"],lat:40.3012,lng:-79.5412},
+  {day:"Saturday",time:"19:00",name:"From Dope to Hope Group",address:"702 Fallowfield Avenue",city:"Charleroi",state:"PA",zip:"15022",formats:["C","BT","D"],lat:40.1401,lng:-79.8984},
+  {day:"Saturday",time:"19:00",name:"How It Works",address:"212 North Mill Street",city:"New Castle",state:"PA",zip:"16101",formats:["O","So"],lat:41.0034,lng:-80.3467},
+  {day:"Saturday",time:"19:00",name:"Jefferson Group",address:"565 Coal Valley Road",city:"Jefferson Hills",state:"PA",zip:"15025",formats:["O","D","SD","So","WC"],lat:40.2934,lng:-79.9334},
+  {day:"Saturday",time:"19:00",name:"Just For Today",address:"827 Broadway Avenue",city:"Mc Kees Rocks",state:"PA",zip:"15136",formats:["O","B","D","So","WC","BK"],lat:40.4712,lng:-80.0834},
+  {day:"Saturday",time:"19:00",name:"Mount Oliver Keeping It Real Group",address:"743 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15210",formats:["O","WC","BK"],lat:40.4012,lng:-79.9834},
+  {day:"Saturday",time:"19:00",name:"Make A Way Group",address:"234 East Maiden Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D","WC","BK"],lat:40.1734,lng:-80.2462},
+  {day:"Saturday",time:"19:00",name:"Miracles Happen Group",address:"4767 Library Road",city:"Bethel Park",state:"PA",zip:"15102",formats:["O","D","JT","WC","BK"],lat:40.3312,lng:-80.0334},
+  {day:"Saturday",time:"19:00",name:"Northside Primary Purpose Group",address:"616 West North Avenue",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D","So"],lat:40.4556,lng:-80.0134},
+  {day:"Saturday",time:"19:00",name:"Saturday Night",address:"71 N. Gallatin Ave.",city:"Uniontown",state:"PA",zip:"15401",formats:["C","D","WC"],lat:39.9001,lng:-79.7317},
+  {day:"Saturday",time:"19:00",name:"Saturday Night Fever",address:"4281 Route 6N",city:"Edinboro",state:"PA",zip:"16412",formats:["O","RF"],lat:41.8734,lng:-80.1234},
+  {day:"Saturday",time:"19:00",name:"Wheeling Island Saturday Night Live",address:"4850 Eoff Street",city:"Benwood",state:"WV",zip:"26031",formats:["O","D"],lat:39.9937,lng:-80.7401},
+  {day:"Saturday",time:"19:00",name:"Saturday Night Recovery",address:"3830 California Ave",city:"Pittsburgh",state:"PA",zip:"15212",formats:["O","D"],lat:40.4556,lng:-80.0134},
+  {day:"Saturday",time:"19:00",name:"Saturday Staying Alive Group",address:"100 North 3rd Street",city:"Indiana",state:"PA",zip:"15701",formats:["O","BT","WC"],lat:40.6212,lng:-79.1534},
+  {day:"Saturday",time:"19:00",name:"The Solution is in the Literature",address:"1625 W. Carson St.",city:"Pittsburgh",state:"PA",zip:"15219",formats:["C","So","WC","BK"],lat:40.4278,lng:-80.0278},
+  {day:"Saturday",time:"19:00",name:"Uncle Charlie's Group",address:"263 East State Street",city:"Sharon",state:"PA",zip:"16146",formats:["D","So","BK","Li"],lat:41.2334,lng:-80.5012},
+  {day:"Saturday",time:"19:00",name:"Understanding & Application Group",address:"101 South College Street",city:"Washington",state:"PA",zip:"15301",formats:["O","D","Li"],lat:40.1734,lng:-80.2462},
+  {day:"Saturday",time:"19:00",name:"Millvale We Have a Choice Group",address:"917 Evergreen Avenue",city:"Pittsburgh",state:"PA",zip:"15209",formats:["O","D","SD","So"],lat:40.4912,lng:-79.9534},
+  {day:"Saturday",time:"19:30",name:"Creative Action",address:"606 East 38th Street",city:"Erie",state:"PA",zip:"16504",formats:["O","D","JT"],lat:42.1001,lng:-80.0612},
+  {day:"Saturday",time:"19:30",name:"Here & Now Group",address:"215 North Chestnut Street",city:"Scottdale",state:"PA",zip:"15683",formats:["O","WC","FD"],lat:40.1012,lng:-79.5834},
+  {day:"Saturday",time:"19:30",name:"Inspiring Change",address:"18320 Conneaut Lake Road",city:"Meadville",state:"PA",zip:"16335",formats:["O","IW","WC"],lat:41.6415,lng:-80.1512},
+  {day:"Saturday",time:"19:30",name:"Lets Reason Together Group",address:"6940 Frankstown Avenue",city:"Pittsburgh",state:"PA",zip:"15208",formats:["O","RF","So","Li"],lat:40.4534,lng:-79.9234},
+  {day:"Saturday",time:"19:30",name:"Saturday Night Group",address:"1688 Murray Avenue",city:"Pittsburgh",state:"PA",zip:"15217",formats:["O","D"],lat:40.4312,lng:-79.9201},
+  {day:"Saturday",time:"19:30",name:"Surrender The Fight Is Fixed Group",address:"67 Connellsville Street",city:"Uniontown",state:"PA",zip:"15401",formats:["O","D"],lat:39.9001,lng:-79.7317},
+  {day:"Saturday",time:"19:30",name:"We Surrender Group",address:"332 North Water Street",city:"Kittanning",state:"PA",zip:"16201",formats:["O","BT","D","RF","SD","So"],lat:40.8151,lng:-79.5234},
+  {day:"Saturday",time:"20:00",name:"Defiant By Nature",address:"4048 Brownsville Road",city:"Pittsburgh",state:"PA",zip:"15227",formats:["O","D","WC"],lat:40.3834,lng:-79.9856},
+  {day:"Saturday",time:"20:00",name:"New Beginnings",address:"255 South 7th Street",city:"Steubenville",state:"OH",zip:"43952",formats:["O","D"],lat:40.3601,lng:-80.6234},
+  {day:"Saturday",time:"20:00",name:"Recovery on the Mount Group",address:"321 Merrimac Street",city:"Pittsburgh",state:"PA",zip:"15211",formats:["O","D","So"],lat:40.4201,lng:-80.0112},
+  {day:"Saturday",time:"20:00",name:"Saturday Night Hope Shot Group",address:"120 Sunset Drive",city:"Butler",state:"PA",zip:"16001",formats:["O","RF"],lat:40.8615,lng:-79.8953},
+  {day:"Saturday",time:"20:00",name:"Saturday Night Live Group",address:"4106 Saint Thomas Drive",city:"Gibsonia",state:"PA",zip:"15044",formats:["O","D","WC"],lat:40.6234,lng:-79.9634},
+  {day:"Saturday",time:"20:00",name:"Shady Group",address:"6225 Alder St",city:"Pittsburgh",state:"PA",zip:"15206",formats:["O","BT","IP","IW","JT","SD","So","St","WC","NS","CW","ENG","LC","Li"],lat:40.4512,lng:-79.9212},
+  {day:"Saturday",time:"20:30",name:"We're In This Together Group",address:"550 South Main Street",city:"Washington",state:"PA",zip:"15301",formats:["O","JT","SD","To"],lat:40.1734,lng:-80.2462},
+  {day:"Saturday",time:"21:00",name:"Gimme More Shelter Group",address:"400 Hoodridge Drive",city:"Pittsburgh",state:"PA",zip:"15234",formats:["C","CL","D","WC"],lat:40.3612,lng:-79.9934},
+  {day:"Saturday",time:"22:00",name:"Candlelight Narcotics Anonymous Meeting",address:"827 19th St",city:"Altoona",state:"PA",zip:"16601",formats:["CL"],lat:40.5187,lng:-78.4052},
+  {day:"Saturday",time:"22:30",name:"Candlelight Recovery Group",address:"345 College Avenue",city:"Beaver",state:"PA",zip:"15009",formats:["O","CL","D","WC"],lat:40.6890,lng:-80.3456},
+  {day:"Saturday",time:"22:30",name:"Saturday Morning Miracles",address:"1843 South Union Ave",city:"Alliance",state:"OH",zip:"44601",formats:["O"],lat:40.9151,lng:-81.1034},
+  {day:"Saturday",time:"23:00",name:"Hooked On Hope",address:"113 Market St.",city:"Kittanning",state:"PA",zip:"16201",formats:["O","WC"],lat:40.8151,lng:-79.5234}
+];
+
+// ═══════════════════════════════════════════════
+// FORMAT CODE LEGEND
+// ═══════════════════════════════════════════════
+const FORMAT_NAMES = {
+  B:"Beginners",BT:"Basic Text",C:"Closed",CL:"Candlelight",CS:"Children w/ Supervision",
+  D:"Discussion",GL:"Gay/Lesbian/Trans",IP:"Info Pamphlet",IW:"It Works How & Why",
+  JT:"Just for Today",M:"Men",NC:"No Children",O:"Open",RF:"Rotating Format",
+  SD:"Speaker/Discussion",SG:"Step Working Guide",So:"Speaker Only",St:"Step",
+  To:"Topic",Tr:"Tradition",TW:"Traditions Workshop",W:"Women",WC:"Wheelchair Accessible",
+  OE:"Open-Ended",BK:"Book Study",NS:"No Smoking",FD:"Five and Dime",
+  AB:"Ask-It-Basket",QA:"Question & Answer",CW:"Children Welcome",ENG:"English Speaking",
+  LC:"Living Clean",GP:"Guiding Principles",VM:"Virtual",HY:"Hybrid",Li:"Literature",
+  SPAD:"Spiritual Principle A Day",RF:"Rotating Format"
+};
+
+// ═══════════════════════════════════════════════
+// APP STATE
+// ═══════════════════════════════════════════════
+let userLat = null, userLng = null;
+let recognition = null, isRecording = false;
+let anthropicKey = '', mapsKey = '';
+const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+function init() {
+  anthropicKey = localStorage.getItem('bf_ant') || '';
+  mapsKey = localStorage.getItem('bf_maps') || '';
+  if (anthropicKey) {
+    document.getElementById('setup-modal').style.display = 'none';
+    startApp();
+  } else {
+    document.getElementById('key-anthropic').value = anthropicKey;
+    document.getElementById('key-maps').value = mapsKey;
+  }
+}
+
+function saveKeys() {
+  const ant = document.getElementById('key-anthropic').value.trim();
+  const maps = document.getElementById('key-maps').value.trim();
+  if (!ant) { alert('Anthropic API key required.'); return; }
+  anthropicKey = ant; mapsKey = maps;
+  localStorage.setItem('bf_ant', ant);
+  if (maps) localStorage.setItem('bf_maps', maps);
+  document.getElementById('setup-modal').style.display = 'none';
+  startApp();
+}
+
+function startApp() {
+  updateClock();
+  setInterval(updateClock, 30000);
+  getLocation();
+  addBotMessage("Hey. I've got the local meeting list loaded. Tell me where you are and when you're free and I'll find the best options for you. You can also say <strong>\"I'm out of town in [city]\"</strong> if you need meetings somewhere else.");
+  setupSpeech();
+}
+
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock-text').textContent =
+    now.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  document.getElementById('day-text').textContent = DAYS[now.getDay()];
+}
+
+function getLocation() {
+  if (!navigator.geolocation) {
+    document.getElementById('loc-text').textContent = 'no GPS';
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(pos => {
+    userLat = pos.coords.latitude;
+    userLng = pos.coords.longitude;
+    const dot = document.getElementById('loc-dot');
+    dot.classList.add('active');
+    document.getElementById('loc-text').textContent =
+      `${userLat.toFixed(3)}, ${userLng.toFixed(3)}`;
+  }, () => {
+    document.getElementById('loc-text').textContent = 'location denied';
+    document.getElementById('loc-dot').classList.add('warn');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// CHAT UI
+// ═══════════════════════════════════════════════
+function addUserMessage(text) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg user';
+  div.innerHTML = `<div class="msg-label">you</div><div class="msg-bubble">${escHtml(text)}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addBotMessage(html) {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.innerHTML = `<div class="msg-label">basement finder</div><div class="msg-bubble">${html}</div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div;
+}
+
+function addTyping() {
+  const chat = document.getElementById('chat');
+  const div = document.createElement('div');
+  div.className = 'msg bot';
+  div.id = 'typing';
+  div.innerHTML = `<div class="msg-label">basement finder</div>
+    <div class="msg-bubble"><div class="typing-indicator">
+      <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+    </div></div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typing');
+  if (el) el.remove();
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ═══════════════════════════════════════════════
+// INPUT HANDLING
+// ═══════════════════════════════════════════════
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+async function sendMessage() {
+  const input = document.getElementById('msg-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  addUserMessage(text);
+  addTyping();
+  await processMessage(text);
+}
+
+// ═══════════════════════════════════════════════
+// VOICE
+// ═══════════════════════════════════════════════
+function setupSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return;
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.lang = 'en-US';
+  recognition.onresult = e => {
+    const t = e.results[0][0].transcript;
+    document.getElementById('msg-input').value = t;
+    autoResize(document.getElementById('msg-input'));
+    sendMessage();
+  };
+  recognition.onend = () => {
+    isRecording = false;
+    document.getElementById('mic-btn').classList.remove('recording');
+  };
+}
+
+function toggleVoice() {
+  if (!recognition) { addBotMessage("Voice input not supported on this browser."); return; }
+  if (isRecording) { recognition.stop(); return; }
+  isRecording = true;
+  document.getElementById('mic-btn').classList.add('recording');
+  recognition.start();
+}
+
+// ═══════════════════════════════════════════════
+// CORE LOGIC
+// ═══════════════════════════════════════════════
+async function processMessage(text) {
+  try {
+    // Parse intent with Claude
+    const intent = await parseIntent(text);
+    removeTyping();
+
+    if (intent.outOfTown && intent.outOfTownLocation) {
+      await handleOutOfTown(intent);
+      return;
+    }
+
+    const now = new Date();
+    const targetDay = DAYS[now.getDay()];
+    let fromLat = userLat, fromLng = userLng;
+
+    // Location override
+    if (intent.locationOverride) {
+      const coords = await geocode(intent.locationOverride);
+      if (coords) { fromLat = coords.lat; fromLng = coords.lng; }
+    }
+
+    // Parse departure time
+    let departureMs = now.getTime();
+    if (intent.departureTime) {
+      const parsed = parseTime(intent.departureTime, now);
+      if (parsed) departureMs = parsed.getTime();
+    }
+
+    // Time filter
+    let minTime = null;
+    if (intent.timeFilter) {
+      const parsed = parseTime(intent.timeFilter, now);
+      if (parsed) minTime = parsed;
+    }
+
+    // Find NA meetings
+    let results = await findMeetings(NA_MEETINGS, targetDay, fromLat, fromLng, departureMs, minTime);
+
+    if (results.length > 0) {
+      showMeetingResults(results, 'NA');
+    } else {
+      // No NA meetings found
+      offerAAFallback(targetDay, fromLat, fromLng, departureMs, minTime, intent);
+    }
+
+  } catch(e) {
+    removeTyping();
+    console.error(e);
+    addBotMessage("Something went wrong. Try asking again.");
+  }
+}
+
+async function findMeetings(meetings, day, fromLat, fromLng, departureMs, minTime) {
+  const now = new Date();
+  const filtered = meetings.filter(m => {
+    if (m.day !== day) return false;
+    const mTime = parseTime(m.time, now);
+    if (!mTime) return false;
+    if (minTime && mTime < minTime) return false;
+    // Must not have ended more than 5 min ago
+    const mMs = mTime.getTime();
+    if (mMs + 5*60*1000 < now.getTime()) return false;
+    return true;
+  });
+
+  // Calculate travel + arrival for each
+  const withTiming = await Promise.all(filtered.map(async m => {
+    const dist = haversine(fromLat, fromLng, m.lat, m.lng);
+    const travelMin = estimateTravelTime(dist);
+    const arrivalMs = departureMs + travelMin * 60 * 1000;
+    const mTime = parseTime(m.time, new Date());
+    const meetingMs = mTime.getTime();
+    const diffMin = (meetingMs - arrivalMs) / 60000; // positive = early
+    return { ...m, dist, travelMin, arrivalMs, meetingMs, diffMin };
+  }));
+
+  // Score: prefer arriving 20 min early to 5 min late
+  const scored = withTiming
+    .filter(m => m.diffMin >= -5) // not more than 5 min late
+    .sort((a, b) => {
+      // Prefer closer to 10 min early
+      const scoreA = Math.abs(a.diffMin - 10);
+      const scoreB = Math.abs(b.diffMin - 10);
+      return scoreA - scoreB;
+    });
+
+  return scored.slice(0, 5);
+}
+
+function showMeetingResults(results, type) {
+  if (results.length === 0) return;
+  addBotMessage(`Found ${results.length} ${type} meeting${results.length>1?'s':''} that work for your timing:`);
+
+  results.forEach(m => {
+    const color = m.diffMin >= 10 ? 'green' : m.diffMin >= 0 ? 'yellow' : 'red';
+    const badge = color === 'green' ? 'ON TIME ✓' : color === 'yellow' ? 'TIGHT ⚡' : 'LATE ⚠';
+    const arriveStr = m.diffMin >= 0
+      ? `Arrive ~${Math.round(m.diffMin)} min early`
+      : `Arrive ~${Math.abs(Math.round(m.diffMin))} min late`;
+    const formats = m.formats.map(f => `<span class="format-tag">${FORMAT_NAMES[f]||f}</span>`).join('');
+    const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(m.address+' '+m.city+' '+m.state)}`;
+
+    const card = document.createElement('div');
+    card.className = 'meeting-card';
+    card.innerHTML = `
+      <div class="card-header ${color}">
+        <div class="card-timing">
+          <div class="card-time">${formatTime12(m.time)}</div>
+          <div class="card-arrive">${arriveStr} · ${Math.round(m.travelMin)} min drive · ${m.dist.toFixed(1)} mi</div>
+        </div>
+        <div>
+          <span class="card-badge badge-${color}">${badge}</span>
+          <span class="card-badge badge-type">${type}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="card-name">${escHtml(m.name)}</div>
+        <div class="card-location">${escHtml(m.address)}<br>${escHtml(m.city)}, ${m.state} ${m.zip}</div>
+        <div class="card-meta">${formats}</div>
+      </div>
+      <div class="card-footer">
+        <a class="directions-btn" href="${mapsUrl}" target="_blank">↗ GET DIRECTIONS</a>
+      </div>`;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = 'msg bot';
+    wrapper.appendChild(card);
+    const chat = document.getElementById('chat');
+    chat.appendChild(wrapper);
+  });
+
+  document.getElementById('chat').scrollTop = document.getElementById('chat').scrollHeight;
+  addBotMessage("Want to see <strong>later options</strong>, or need something <strong>from a different area</strong>? Just ask.");
+}
+
+function offerAAFallback(day, fromLat, fromLng, departureMs, minTime, intent) {
+  const msgDiv = addBotMessage("No meetings found in your window. Would you like to see some alternatives nearby?");
+
+  const row = document.createElement('div');
+  row.className = 'choice-row';
+
+  const yes = document.createElement('button');
+  yes.className = 'choice-btn primary';
+  yes.textContent = 'Yes, show me';
+  yes.onclick = async () => {
+    row.remove();
+    addTyping();
+    // Fetch AA meetings from Meeting Guide API
+    await fetchAAMeetings(day, fromLat, fromLng, departureMs, minTime);
+  };
+
+  const virtual = document.createElement('button');
+  virtual.className = 'choice-btn';
+  virtual.textContent = 'Virtual meetings';
+  virtual.onclick = () => {
+    row.remove();
+    addBotMessage('You can find virtual meetings at <strong><a href="https://virtual-na.org" target="_blank" style="color:var(--accent)">virtual-na.org</a></strong> — open 24/7.');
+  };
+
+  const no = document.createElement('button');
+  no.className = 'choice-btn';
+  no.textContent = 'No thanks';
+  no.onclick = () => {
+    row.remove();
+    addBotMessage("Alright. Try expanding your time window or ask me about virtual meetings.");
+  };
+
+  row.appendChild(yes); row.appendChild(virtual); row.appendChild(no);
+  msgDiv.querySelector('.msg-bubble').appendChild(row);
+}
+
+async function fetchAAMeetings(day, fromLat, fromLng, departureMs, minTime) {
+  removeTyping();
+  try {
+    let url = `https://api.meetingguide.org/meetings?lat=${fromLat}&lng=${fromLng}&distance=30`;
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('API error');
+    const data = await resp.json();
+
+    const dayNum = DAYS.indexOf(day);
+    const now = new Date();
+
+    const meetings = (data.meetings || [])
+      .filter(m => {
+        if (m.day !== dayNum) return false;
+        const t = m.time;
+        if (!t) return false;
+        const mTime = parseTime(t.slice(0,5), now);
+        if (!mTime) return false;
+        if (minTime && mTime < minTime) return false;
+        if (mTime.getTime() + 5*60*1000 < now.getTime()) return false;
+        return true;
+      })
+      .map(m => {
+        const dist = haversine(fromLat, fromLng, parseFloat(m.lat||0), parseFloat(m.lng||0));
+        const travelMin = estimateTravelTime(dist);
+        const arrivalMs = departureMs + travelMin * 60 * 1000;
+        const mTime = parseTime((m.time||'00:00').slice(0,5), new Date());
+        const meetingMs = mTime.getTime();
+        const diffMin = (meetingMs - arrivalMs) / 60000;
+        return { ...m, dist, travelMin, diffMin,
+          name: m.name || 'AA Meeting',
+          address: m.address || '',
+          city: m.city || '',
+          state: m.state || '',
+          zip: m.postal_code || '',
+          time: (m.time||'00:00').slice(0,5),
+          formats: (m.types||[]).map(t=>t.key).filter(Boolean),
+          lat: parseFloat(m.lat||0), lng: parseFloat(m.lng||0)
+        };
+      })
+      .filter(m => m.diffMin >= -5)
+      .sort((a,b) => Math.abs(a.diffMin-10) - Math.abs(b.diffMin-10))
+      .slice(0,5);
+
+    if (meetings.length > 0) {
+      showMeetingResults(meetings, 'AA');
+    } else {
+      addBotMessage("Couldn't find any AA meetings either. Try <strong><a href='https://virtual-na.org' target='_blank' style='color:var(--accent)'>virtual-na.org</a></strong> for online options.");
+    }
+  } catch(e) {
+    addBotMessage("Couldn't reach the AA meeting database right now. Try <strong><a href='https://virtual-na.org' target='_blank' style='color:var(--accent)'>virtual-na.org</a></strong> for online options.");
+  }
+}
+
+async function handleOutOfTown(intent) {
+  addBotMessage(`Looking up meetings in <strong>${escHtml(intent.outOfTownLocation)}</strong>...`);
+  const coords = await geocode(intent.outOfTownLocation);
+  if (!coords) {
+    addBotMessage("Couldn't find that location. Try being more specific, like a city and state.");
+    return;
+  }
+
+  const now = new Date();
+  const day = DAYS[now.getDay()];
+  const results = await findMeetings(NA_MEETINGS, day, coords.lat, coords.lng, now.getTime(), null);
+
+  if (results.length > 0) {
+    addBotMessage(`Found ${results.length} meeting${results.length>1?'s':''} near ${intent.outOfTownLocation}:`);
+    showMeetingResults(results, 'NA');
+  } else {
+    addBotMessage(`No NA meetings found near ${intent.outOfTownLocation} for today. Checking broader resources...`);
+    // Offer online lookup
+    const naUrl = `https://na.org/meetingsearch/?lat=${coords.lat}&lng=${coords.lng}`;
+    addBotMessage(`Try the <strong><a href="${naUrl}" target="_blank" style="color:var(--accent)">NA meeting search</a></strong> for ${intent.outOfTownLocation}, or check <strong><a href="https://virtual-na.org" target="_blank" style="color:var(--accent)">virtual-na.org</a></strong> from anywhere.`);
+  }
+}
+
+// ═══════════════════════════════════════════════
+// CLAUDE API — Intent Parsing
+// ═══════════════════════════════════════════════
+async function parseIntent(text) {
+  const systemPrompt = `You are a meeting finder assistant called Basement Finder. Parse the user's message and return ONLY valid JSON with these fields:
+- intent: "find_meeting" | "later_time" | "out_of_town" | "aa_request" | "other"
+- departureTime: string like "18:30" (24h) or null
+- locationOverride: string city/area or null  
+- timeFilter: string like "20:00" if they say "after 8pm", null otherwise
+- outOfTown: boolean
+- outOfTownLocation: string city name or null
+- programPreference: "NA" | "AA" | "EITHER"
+Return ONLY the JSON object, no prose.`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': anthropicKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content?.[0]?.text || '{}';
+    return JSON.parse(raw.replace(/```json|```/g,'').trim());
+  } catch(e) {
+    return { intent: 'find_meeting', departureTime: null, locationOverride: null, timeFilter: null, outOfTown: false, outOfTownLocation: null, programPreference: 'NA' };
+  }
+}
+
+// ═══════════════════════════════════════════════
+// REFRESH DATA
+// ═══════════════════════════════════════════════
+async function refreshData() {
+  addBotMessage("To get the latest meeting data, visit <strong><a href='https://tristate-na.org/meetings' target='_blank' style='color:var(--accent)'>tristate-na.org/meetings</a></strong> — the embedded data in this app is from March 2026. A future version will auto-refresh.");
+}
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function haversine(lat1, lng1, lat2, lng2) {
+  if (!lat1 || !lat2) return 999;
+  const R = 3958.8; // miles
+  const dLat = (lat2-lat1)*Math.PI/180;
+  const dLng = (lng2-lng1)*Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function estimateTravelTime(distMiles) {
+  // Average 30 mph accounting for local roads/traffic
+  return Math.max(5, distMiles * 2);
+}
+
+function parseTime(timeStr, baseDate) {
+  if (!timeStr) return null;
+  // Handle "18:30" or "6:30 PM" style
+  let h, m;
+  const m24 = timeStr.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) { h = parseInt(m24[1]); m = parseInt(m24[2]); }
+  else {
+    const m12 = timeStr.match(/(\d{1,2})(?::(\d{2}))?\s*(am|pm)/i);
+    if (m12) {
+      h = parseInt(m12[1]); m = parseInt(m12[2]||'0');
+      if (m12[3].toLowerCase()==='pm' && h!==12) h+=12;
+      if (m12[3].toLowerCase()==='am' && h===12) h=0;
+    } else return null;
+  }
+  const d = new Date(baseDate);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+
+function formatTime12(time24) {
+  const [h,m] = time24.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${String(m).padStart(2,'0')} ${ampm}`;
+}
+
+async function geocode(location) {
+  if (mapsKey) {
+    try {
+      const resp = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(location)}&key=${mapsKey}`);
+      const data = await resp.json();
+      if (data.results?.[0]) {
+        const loc = data.results[0].geometry.location;
+        return { lat: loc.lat, lng: loc.lng };
+      }
+    } catch(e) {}
+  }
+  // Fallback: use Nominatim
+  try {
+    const resp = await fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(location)}&format=json&limit=1`);
+    const data = await resp.json();
+    if (data[0]) return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon) };
+  } catch(e) {}
+  return null;
+}
+
+// ═══════════════════════════════════════════════
+// PWA MANIFEST (inline)
+// ═══════════════════════════════════════════════
+const manifest = {
+  name: "Basement Finder",
+  short_name: "Basement Finder",
+  display: "standalone",
+  background_color: "#0d1117",
+  theme_color: "#0d1117",
+  orientation: "portrait",
+  icons: [{ src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230d1117'/><text y='.9em' font-size='80' x='10'>🏠</text></svg>", sizes: "192x192", type: "image/svg+xml" }],
+  start_url: "."
+};
+const blob = new Blob([JSON.stringify(manifest)], {type:'application/json'});
+const mUrl = URL.createObjectURL(blob);
+document.getElementById('manifest-link').setAttribute('href', mUrl);
+
+// ═══════════════════════════════════════════════
+// SERVICE WORKER (register for offline)
+// ═══════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE = 'bf-v1';
+    self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(['.']))));
+    self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+  `;
+  const swBlob = new Blob([sw], {type:'application/javascript'});
+  const swUrl = URL.createObjectURL(swBlob);
+  navigator.serviceWorker.register(swUrl).catch(()=>{});
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
